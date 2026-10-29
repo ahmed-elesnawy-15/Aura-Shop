@@ -1,0 +1,37 @@
+[
+  {
+    "id": 1,
+    "name": "Wireless Headphones Pro",
+    "description": "Updated headphones with improved sound.",
+    "price": 69.99,
+    "quantity": 25
+  },
+  {
+    "id": 2,
+    "name": "Smart Watch",
+    "description": "Keep track of your daily activities.",
+    "price": 89.99,
+    "quantity": 15
+  },
+  {
+    "id": 3,
+    "name": "Backpack",
+    "description": "A practical bag for everyday use.",
+    "price": 39.99,
+    "quantity": 30
+  },
+  {
+    "id": 4,
+    "name": "Running Shoes",
+    "description": "Comfortable shoes for your daily routine.",
+    "price": 74.99,
+    "quantity": 12
+  },
+  {
+    "id": 5,
+    "name": "Gaming Mouse",
+    "description": "A responsive mouse for everyday gaming.",
+    "price": 29.99,
+    "quantity": 10
+  }
+]

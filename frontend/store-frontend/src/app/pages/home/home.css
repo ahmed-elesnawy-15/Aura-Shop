@@ -1,0 +1,160 @@
+
+:host {
+  display: block;
+  min-height: 100vh;
+  color: #202124;
+  font-family: Arial, sans-serif;
+}
+
+.navbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 24px 8%;
+  border-bottom: 1px solid #eeeeee;
+}
+
+.brand {
+  font-size: 24px;
+  font-weight: 700;
+  text-decoration: none;
+  color: #202124;
+}
+
+nav {
+  display: flex;
+  gap: 24px;
+}
+
+nav a {
+  color: #555555;
+  text-decoration: none;
+}
+
+nav a:hover {
+  color: #000000;
+}
+
+.hero {
+  max-width: 800px;
+  margin: 120px auto;
+  padding: 0 24px;
+  text-align: center;
+}
+
+.eyebrow {
+  color: #6b5bce;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 2px;
+}
+
+h1 {
+  margin: 20px 0;
+  font-size: clamp(36px, 6vw, 64px);
+  line-height: 1.1;
+}
+
+.description {
+  color: #666666;
+  font-size: 18px;
+  line-height: 1.7;
+}
+
+button {
+  margin-top: 24px;
+  padding: 14px 28px;
+  border: none;
+  border-radius: 8px;
+  background: #6b5bce;
+  color: white;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #5545b3;
+}
+
+
+.products-section {
+  max-width: 1200px;
+  margin: 0 auto 80px;
+  padding: 0 24px;
+}
+
+.section-heading {
+  margin-bottom: 32px;
+}
+
+.section-heading h2 {
+  margin: 12px 0;
+  font-size: 32px;
+}
+
+.section-heading > p:last-child {
+  color: #666;
+}
+
+.products-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 24px;
+}
+
+.product-card {
+  overflow: hidden;
+  border: 1px solid #eee;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.product-image {
+  display: grid;
+  min-height: 180px;
+  place-items: center;
+  background: #f3f1fc;
+  color: #6b5bce;
+  font-size: 48px;
+  font-weight: 700;
+}
+
+.product-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 20px;
+}
+
+.product-info h3,
+.product-info p {
+  margin: 0;
+}
+
+.product-info p {
+  color: #666;
+  line-height: 1.5;
+}
+
+.product-info button {
+  width: 100%;
+  margin-top: 4px;
+}
+
+.cart-message {
+  min-height: 24px;
+  margin-bottom: 16px;
+  color: #24834a;
+  font-size: 15px;
+  font-weight: 600;
+}
+.favorite-button {
+  margin-top: 8px;
+  padding: 8px 12px;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  background: white;
+  color: #6b5bce;
+  cursor: pointer;
+}

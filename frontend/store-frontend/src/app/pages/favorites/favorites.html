@@ -1,0 +1,37 @@
+
+<main class="favorites-page">
+  <h1>My Favorites</h1>
+  <p class="subtitle">Products you've saved for later.</p>
+
+  @if (favoriteProducts.length === 0) {
+    <section class="empty-state">
+      <h2>No favorites yet</h2>
+      <p>Visit the home page and save products you like.</p>
+      <a href="/">Explore Products</a>
+    </section>
+  } @else {
+    <section class="favorites-grid">
+      @for (product of favoriteProducts; track product.id) {
+        <article class="favorite-card">
+          <div class="product-image">
+            {{ product.name.charAt(0) }}
+          </div>
+
+          <div class="product-info">
+            <h2>{{ product.name }}</h2>
+            <p>{{ product.description }}</p>
+            <strong>${{ product.price.toFixed(2) }}</strong>
+
+            <button
+              type="button"
+              (click)="removeFavorite(product)">
+              Remove Favorite
+            </button>
+          </div>
+        </article>
+      }
+    </section>
+  }
+
+  <a class="back-link" href="/">Continue Shopping</a>
+</main>

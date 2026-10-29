@@ -1,0 +1,55 @@
+<header class="navbar">
+  <a class="brand" href="/">{{ storeName }}</a>
+
+  <nav>
+    <a href="/">Home</a>
+    <a href="/favorites"> Favorites ({{ favoriteIds.length }}) </a>
+    <a href="/cart">Cart ({{ cartCount }})</a>
+  </nav>
+</header>
+
+<main class="hero">
+  <p class="backend-status">Backend status: {{ apiMessage }}</p>
+  <p class="cart-message" aria-live="polite">{{ message }}</p>
+  <p class="eyebrow">YOUR NEXT FAVORITE IS HERE</p>
+
+  <h1>{{ pageTitle }}</h1>
+
+  <p class="description">{{ description }}</p>
+
+  <button type="button">Explore Products</button>
+
+  <section class="products-section">
+    <div class="section-heading">
+      <p class="eyebrow">OUR COLLECTION</p>
+      <h2>Featured Products</h2>
+      <p>Explore our selection of everyday essentials.</p>
+    </div>
+
+    <div class="products-grid">
+      @for (product of products; track product.id) {
+        <article class="product-card">
+          <div class="product-image">
+            {{ product.name.charAt(0) }}
+          </div>
+
+          <div class="product-info">
+            <h3>{{ product.name }}</h3>
+            <p>{{ product.description }}</p>
+            <strong>${{ product.price.toFixed(2) }}</strong>
+            <button
+              type="button"
+              class="favorite-button"
+              (click)="toggleFavorite(product)"
+              [attr.aria-pressed]="favoriteIds.includes(product.id)"
+            >
+              {{ favoriteIds.includes(product.id) ? '♥ Remove Favorite' : '♡ Add to Favorites' }}
+            </button>
+
+            <button type="button" (click)="addToCart(product)">Add to Cart</button>
+          </div>
+        </article>
+      }
+    </div>
+  </section>
+</main>

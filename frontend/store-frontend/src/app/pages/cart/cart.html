@@ -1,0 +1,67 @@
+
+<main class="cart-page">
+  <h1>Your Shopping Cart</h1>
+
+  @if (cartItems.length === 0) {
+    <section class="empty-cart">
+      <h2>Your cart is empty</h2>
+      <p>Explore our collection and add something you love.</p>
+      <a href="/">Continue Shopping</a>
+    </section>
+  } @else {
+    <section class="cart-list">
+      @for (item of cartItems; track item.product.id) {
+        <article class="cart-item">
+          <div class="item-details">
+            <h2>{{ item.product.name }}</h2>
+            <p>{{ item.product.description }}</p>
+            <strong>${{ item.product.price.toFixed(2) }}</strong>
+          </div>
+
+          <div class="quantity-controls">
+            <button
+              type="button"
+              (click)="decreaseQuantity(item)"
+              aria-label="Decrease quantity">
+              −
+            </button>
+
+            <span>{{ item.quantity }}</span>
+
+            <button
+              type="button"
+              (click)="increaseQuantity(item)"
+              aria-label="Increase quantity">
+              +
+            </button>
+          </div>
+
+          <p class="item-total">
+            ${{ (item.product.price * item.quantity).toFixed(2) }}
+          </p>
+
+          <button
+            type="button"
+            class="remove-button"
+            (click)="removeItem(item)">
+            Remove
+          </button>
+        </article>
+      }
+    </section>
+
+    <section class="cart-summary">
+      <h2>Order Summary</h2>
+      <p>
+        Total:
+        <strong>${{ getTotal().toFixed(2) }}</strong>
+      </p>
+
+      <button type="button" class="checkout-button">
+        Proceed to Checkout
+      </button>
+
+      <a href="/">Continue Shopping</a>
+    </section>
+  }
+</main>
