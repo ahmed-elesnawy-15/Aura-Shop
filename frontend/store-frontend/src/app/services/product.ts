@@ -9,6 +9,7 @@ export interface Product {
   description: string;
   price: number;
   categoryId: number;
+  imageUrl: string;
 }
 
 export interface ManagerProduct extends Product {
@@ -21,6 +22,7 @@ export interface ProductInput {
   price: number;
   quantity: number;
   categoryId: number;
+  imageUrl: string;
 }
 
 interface ProductsResponse {

@@ -50,6 +50,19 @@
           required
         ></textarea>
 
+        <label for="productImageUrl">{{ 'Product photo URL or local path' | translate }}</label>
+        <input
+          id="productImageUrl"
+          type="text"
+          name="imageUrl"
+          [(ngModel)]="newProduct.imageUrl"
+          placeholder="/products/example.jpg"
+          required
+        />
+        @if (newProduct.imageUrl) {
+          <img class="image-preview" [src]="newProduct.imageUrl" [alt]="'Product preview' | translate">
+        }
+
         <label for="productPrice">{{ 'Price (USD)' | translate }}</label>
         <input
           id="productPrice"
@@ -130,6 +143,7 @@
           <thead>
             <tr>
               <th>{{ 'ID' | translate }}</th>
+              <th>{{ 'Photo' | translate }}</th>
               <th>{{ 'Product' | translate }}</th>
               <th>{{ 'Description' | translate }}</th>
               <th>{{ 'Price' | translate }}</th>
@@ -144,6 +158,14 @@
               @if (editingProductId === product.id) {
                 <tr>
                   <td>#{{ product.id }}</td>
+                  <td>
+                    <input
+                      type="text"
+                      name="editImageUrl{{ product.id }}"
+                      [(ngModel)]="editProductData.imageUrl"
+                      required
+                    />
+                  </td>
 
                   <td>
                     <input
@@ -225,6 +247,15 @@
               } @else {
                 <tr>
                   <td>#{{ product.id }}</td>
+                  <td>
+                    <img
+                      class="product-thumbnail"
+                      [src]="product.imageUrl || 'products/fashion-look.jpg'"
+                      [alt]="product.name"
+                      width="52"
+                      height="52"
+                    />
+                  </td>
                   <td>{{ product.name | translate }}</td>
                   <td>{{ product.description | translate }}</td>
                   <td>{{ product.price | localizedCurrency }}</td>
@@ -252,7 +283,7 @@
               }
             } @empty {
               <tr>
-                <td colspan="7" class="empty-state">
+                <td colspan="8" class="empty-state">
                   {{ 'No products found.' | translate }}
                 </td>
               </tr>

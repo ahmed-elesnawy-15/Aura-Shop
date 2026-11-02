@@ -2,7 +2,6 @@
 import { ChangeDetectorRef, Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
-import { ApiService } from '../../services/api';
 import { Product, ProductService } from '../../services/product';
 import { CartService } from '../../services/cart';
 import { FavoriteService } from '../../services/favorite';
@@ -19,41 +18,36 @@ import { LocalizedCurrencyPipe } from '../../shared/localized-currency.pipe';
   styleUrl: './home.css',
 })
 export class Home {
-  apiMessage = 'Connecting to backend...';
-  pageTitle = 'Discover Our Collection';
-  description = 'Find the products you love, all in one place.';
   private toastTimeout?: ReturnType<typeof setTimeout>;
 
   favoriteIds: number[] = [];
   products: Product[] = [];
   categories: Category[] = [];
+  selectedCategoryId: number | null = null;
 
   message = '';
+
+  get filteredProducts(): Product[] {
+    if (this.selectedCategoryId === null) {
+      return this.products;
+    }
+
+    return this.products.filter(
+      (product) => product.categoryId === this.selectedCategoryId,
+    );
+  }
 
   constructor(
     private productService: ProductService,
     private cartService: CartService,
     private favoriteService: FavoriteService,
     private categoryService: CategoryService,
-    private apiService: ApiService,
     private cdr: ChangeDetectorRef,
   ) {
     this.loadProducts();
     this.loadCategories();
 
     this.loadFavorites();
-
-    this.apiService.checkHealth().subscribe({
-      next: (response) => {
-        this.apiMessage = response.message;
-        this.cdr.detectChanges();
-      },
-      error: (error) => {
-        this.apiMessage = 'Could not connect to the backend.';
-        console.error('Backend connection error:', error);
-        this.cdr.detectChanges();
-      },
-    });
   }
 
   loadProducts(): void {

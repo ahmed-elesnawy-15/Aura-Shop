@@ -144,6 +144,21 @@ th {
   resize: vertical;
 }
 
+.add-form-card .image-preview {
+  width: 120px;
+  height: 120px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.product-thumbnail {
+  display: block;
+  width: 52px;
+  height: 52px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
 .form-actions {
   display: flex;
   gap: 12px;

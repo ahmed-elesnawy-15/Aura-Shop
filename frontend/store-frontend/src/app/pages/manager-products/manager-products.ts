@@ -36,6 +36,7 @@ export class ManagerProducts implements OnInit {
     price: 0,
     quantity: 0,
     categoryId: 0,
+    imageUrl: '',
   };
 
   editProductData = {
@@ -44,6 +45,7 @@ export class ManagerProducts implements OnInit {
     price: 0,
     quantity: 0,
     categoryId: 0,
+    imageUrl: '',
   };
 
   constructor(
@@ -116,6 +118,7 @@ export class ManagerProducts implements OnInit {
       price: 0,
       quantity: 0,
       categoryId: 0,
+      imageUrl: '',
     };
   }
 
@@ -123,6 +126,7 @@ export class ManagerProducts implements OnInit {
     if (
       !this.newProduct.name.trim() ||
       !this.newProduct.description.trim() ||
+      !this.isValidImageUrl(this.newProduct.imageUrl) ||
       !Number.isFinite(Number(this.newProduct.price)) ||
       this.newProduct.price <= 0 ||
       !Number.isInteger(Number(this.newProduct.quantity)) ||
@@ -148,6 +152,7 @@ export class ManagerProducts implements OnInit {
         price: Number(this.newProduct.price),
         quantity: Number(this.newProduct.quantity),
         categoryId: Number(this.newProduct.categoryId),
+        imageUrl: this.newProduct.imageUrl.trim(),
       })
       .subscribe({
         next: (response) => {
@@ -160,6 +165,7 @@ export class ManagerProducts implements OnInit {
             price: 0,
             quantity: 0,
             categoryId: 0,
+            imageUrl: '',
           };
 
           this.successMessage =
@@ -187,6 +193,7 @@ export class ManagerProducts implements OnInit {
       price: product.price,
       quantity: product.quantity,
       categoryId: product.categoryId || 0,
+      imageUrl: product.imageUrl,
     };
 
     this.errorMessage = '';
@@ -202,6 +209,7 @@ export class ManagerProducts implements OnInit {
       price: 0,
       quantity: 0,
       categoryId: 0,
+      imageUrl: '',
     };
 
     this.errorMessage = '';
@@ -215,6 +223,7 @@ export class ManagerProducts implements OnInit {
     if (
       !this.editProductData.name.trim() ||
       !this.editProductData.description.trim() ||
+      !this.isValidImageUrl(this.editProductData.imageUrl) ||
       !Number.isFinite(Number(this.editProductData.price)) ||
       this.editProductData.price <= 0 ||
       !Number.isInteger(Number(this.editProductData.quantity)) ||
@@ -243,6 +252,7 @@ export class ManagerProducts implements OnInit {
         price: Number(this.editProductData.price),
         quantity: Number(this.editProductData.quantity),
         categoryId: Number(this.editProductData.categoryId),
+        imageUrl: this.editProductData.imageUrl.trim(),
       })
       .subscribe({
         next: (response) => {
@@ -255,6 +265,7 @@ export class ManagerProducts implements OnInit {
             price: 0,
             quantity: 0,
             categoryId: 0,
+            imageUrl: '',
           };
 
           this.successMessage =
@@ -302,5 +313,21 @@ export class ManagerProducts implements OnInit {
         this.cdr.detectChanges();
       },
     });
+  }
+
+  private isValidImageUrl(value: string): boolean {
+    if (!value.trim()) {
+      return false;
+    }
+
+    if (value.startsWith('/products/')) {
+      return !value.includes('..');
+    }
+
+    try {
+      return ['http:', 'https:'].includes(new URL(value).protocol);
+    } catch {
+      return false;
+    }
   }
 }

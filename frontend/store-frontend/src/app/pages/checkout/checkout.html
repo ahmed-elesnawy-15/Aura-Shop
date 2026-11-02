@@ -18,6 +18,7 @@
     } @else {
       @for (item of cartItems; track item.product.id) {
         <div class="summary-item">
+          <img class="summary-product-image" [src]="item.product.imageUrl || 'products/fashion-look.jpg'" [alt]="item.product.name | translate" loading="lazy">
           <div>
             <h3>{{ item.product.name | translate }}</h3>
             <p>{{ 'Quantity' | translate }}: {{ item.quantity }}</p>

@@ -51,11 +51,23 @@ nav a:hover,
 }
 
 .product-card {
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+  gap: 44px;
+  align-items: center;
   padding: 48px;
   background: #ffffff;
   border: 1px solid #e2e8f0;
   border-radius: 16px;
   box-shadow: 0 8px 24px rgb(15 23 42 / 5%);
+}
+
+.product-photo {
+  width: 100%;
+  aspect-ratio: 0.86;
+  border-radius: 10px;
+  background: #eeeae2;
+  object-fit: cover;
 }
 
 .eyebrow {
@@ -110,6 +122,8 @@ button:hover {
   }
 
   .product-card {
+    grid-template-columns: 1fr;
+    gap: 24px;
     padding: 24px;
   }
 

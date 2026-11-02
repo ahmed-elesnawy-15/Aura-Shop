@@ -1,5 +1,22 @@
 const productModel = require("../models/productModel");
 const categoryModel = require("../models/categoryModel");
+
+function isValidImageUrl(value) {
+  if (typeof value !== "string" || !value.trim() || value.length > 2048) {
+    return false;
+  }
+
+  if (value.startsWith("/products/")) {
+    return !value.includes("..");
+  }
+
+  try {
+    return ["http:", "https:"].includes(new URL(value).protocol);
+  } catch {
+    return false;
+  }
+}
+
 async function getAllProducts(req, res) {
   try {
     const products = await productModel.getAllProducts();
@@ -10,6 +27,7 @@ async function getAllProducts(req, res) {
       description: product.description,
       price: product.price,
       categoryId: product.categoryId ?? null,
+      imageUrl: product.imageUrl,
     }));
 
     res.status(200).json({
@@ -29,7 +47,7 @@ async function getAllProducts(req, res) {
 
 async function createProduct(req, res) {
   try {
-    const { name, description, price, quantity, categoryId } = req.body;
+    const { name, description, price, quantity, categoryId, imageUrl } = req.body;
 
     if (
       !name?.trim() ||
@@ -37,6 +55,7 @@ async function createProduct(req, res) {
       price === undefined ||
       quantity === undefined ||
       categoryId === undefined ||
+      !isValidImageUrl(imageUrl) ||
       !Number.isFinite(Number(price)) ||
       !Number.isFinite(Number(quantity)) ||
       Number(price) < 0 ||
@@ -46,7 +65,7 @@ async function createProduct(req, res) {
       return res.status(400).json({
         success: false,
         message:
-          "Provide a name, description, valid price, and non-negative integer quantity.",
+          "Provide a name, description, photo URL, valid price, and non-negative integer quantity.",
       });
     }
     if (
@@ -77,6 +96,7 @@ async function createProduct(req, res) {
       price: Number(price),
       quantity: Number(quantity),
       categoryId: Number(categoryId),
+      imageUrl: imageUrl.trim(),
     });
 
     res.status(201).json({
@@ -109,6 +129,7 @@ async function getProductById(req, res) {
       description: product.description,
       price: product.price,
       categoryId: product.categoryId ?? null,
+      imageUrl: product.imageUrl,
     };
 
     res.status(200).json({
@@ -126,7 +147,7 @@ async function getProductById(req, res) {
 }
 async function updateProduct(req, res) {
   try {
-    const { name, description, price, quantity, categoryId } = req.body;
+    const { name, description, price, quantity, categoryId, imageUrl } = req.body;
 
     if (
       categoryId === undefined ||
@@ -153,6 +174,7 @@ async function updateProduct(req, res) {
     if (
       !name?.trim() ||
       !description?.trim() ||
+      !isValidImageUrl(imageUrl) ||
       price === undefined ||
       quantity === undefined ||
       !Number.isFinite(Number(price)) ||
@@ -173,6 +195,7 @@ async function updateProduct(req, res) {
       price: Number(price),
       quantity: Number(quantity),
        categoryId: Number(categoryId),
+      imageUrl: imageUrl.trim(),
     });
 
     if (!updatedProduct) {

@@ -15,6 +15,7 @@
     <a routerLink="/" class="back-link">← {{ 'Back to Home' | translate }}</a>
 
     <section class="product-card">
+      <img class="product-photo" [src]="product.imageUrl || 'products/fashion-look.jpg'" [alt]="product.name | translate">
       <div class="product-info">
         <p class="eyebrow">{{ 'PRODUCT DETAILS' | translate }}</p>
 

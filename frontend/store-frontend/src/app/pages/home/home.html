@@ -1,7 +1,22 @@
 <app-store-navbar />
 
-<main class="hero">
-  <p class="backend-status">{{ 'Backend status:' | translate }} {{ apiMessage | translate }}</p>
+<main class="store-home">
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-copy">
+      <p class="eyebrow">{{ 'AURA FASHION · THE NEW EDIT' | translate }}</p>
+      <h1 id="hero-title">{{ 'A little more you.' | translate }}<br>{{ 'A lot more style.' | translate }}</h1>
+      <p class="description">{{ 'Thoughtfully chosen pieces for wherever the day takes you.' | translate }}</p>
+      <a class="hero-cta" href="#products">{{ 'Discover the collection' | translate }} <span aria-hidden="true">→</span></a>
+      <p class="hero-note">{{ 'Considered essentials. Lasting style.' | translate }}</p>
+    </div>
+    <div class="hero-photo">
+      <img src="home-editorial.jpg" alt="{{ 'AURA FASHION seasonal style collection' | translate }}">
+      <span class="photo-caption">{{ 'AURA · SPRING / SUMMER' | translate }}</span>
+    </div>
+    <a class="scroll-cue" href="#products" [attr.aria-label]="'Scroll to products' | translate">
+      <span aria-hidden="true">↓</span>
+    </a>
+  </section>
 
   @if (message) {
     <div class="cart-toast" role="status" aria-live="polite">
@@ -23,26 +38,43 @@
     </div>
   }
 
-  <p class="eyebrow">{{ 'YOUR NEXT FAVORITE IS HERE' | translate }}</p>
-
-  <h1>{{ pageTitle | translate }}</h1>
-
-  <p class="description">{{ description | translate }}</p>
-
-  <a class="hero-cta" href="#products">{{ 'Explore Products' | translate }}</a>
-
   <section class="products-section" id="products">
     <div class="section-heading">
-      <p class="eyebrow">{{ 'OUR COLLECTION' | translate }}</p>
-      <h2>{{ 'Featured Products' | translate }}</h2>
-      <p>{{ 'Explore our selection of everyday essentials.' | translate }}</p>
+      <div>
+        <p class="eyebrow">{{ 'MADE TO BE YOURS' | translate }}</p>
+        <h2>{{ 'The collection' | translate }}</h2>
+        <p>{{ 'A considered edit of pieces to make every day feel special.' | translate }}</p>
+      </div>
+      <span class="collection-count">{{ products.length }} {{ 'pieces' | translate }}</span>
     </div>
 
+    @if (categories.length) {
+      <nav class="category-filter" [attr.aria-label]="'Filter by category' | translate">
+        <button
+          type="button"
+          [class.selected]="selectedCategoryId === null"
+          [attr.aria-pressed]="selectedCategoryId === null"
+          (click)="selectedCategoryId = null"
+        >{{ 'All pieces' | translate }}</button>
+        @for (category of categories; track category.id) {
+          <button
+            type="button"
+            [class.selected]="selectedCategoryId === category.id"
+            [attr.aria-pressed]="selectedCategoryId === category.id"
+            (click)="selectedCategoryId = category.id"
+          >{{ category.name | translate }}</button>
+        }
+      </nav>
+    }
+
     <div class="products-grid">
-      @for (product of products; track product.id) {
+      @for (product of filteredProducts; track product.id; let index = $index) {
         <article class="product-card">
           <div class="product-image">
-            <span>{{ (product.name | translate).charAt(0) }}</span>
+            <img [src]="product.imageUrl" [alt]="product.name | translate" loading="lazy">
+            @if (index === 0) {
+              <span class="product-badge">{{ 'CURATED FOR YOU' | translate }}</span>
+            }
 
             <button
               type="button"
@@ -64,24 +96,37 @@
               {{ getCategoryName(product.categoryId) | translate }}
             </p>
 
-            <h3>{{ product.name | translate }}</h3>
+            <div class="product-title-row">
+              <h3>{{ product.name | translate }}</h3>
+              <strong class="product-price">{{ product.price | localizedCurrency }}</strong>
+            </div>
 
             <p class="product-description">{{ product.description | translate }}</p>
 
-            <div class="product-price">
-              <strong>{{ product.price | localizedCurrency }}</strong>
-            </div>
-
             <div class="product-actions">
-              <a class="details-button" [routerLink]="['/products', product.id]">{{ 'View Details' | translate }}</a>
-
-              <button type="button" class="add-to-cart-button" (click)="addToCart(product)">
-                <span>+</span> {{ 'Add to Cart' | translate }}
+              <a class="details-button" [routerLink]="['/products', product.id]">{{ 'Discover piece' | translate }}</a>
+              <button type="button" class="add-to-cart-button" (click)="addToCart(product)" [attr.aria-label]="'Add to cart' | translate">
+                <span aria-hidden="true">+</span>
               </button>
             </div>
           </div>
         </article>
+      } @empty {
+        <p class="empty-products">{{ 'No pieces in this category yet.' | translate }}</p>
       }
     </div>
   </section>
+
+  <section class="brand-note">
+    <span class="brand-note-mark">A</span>
+    <p class="eyebrow">{{ 'THE AURA POINT OF VIEW' | translate }}</p>
+    <h2>{{ 'Style is personal. Make it yours.' | translate }}</h2>
+    <p>{{ 'Discover thoughtful details, timeless favorites, and little things that feel like you.' | translate }}</p>
+    <a href="#products">{{ 'Find your next favorite' | translate }} <span aria-hidden="true">→</span></a>
+  </section>
+
+  <footer class="store-footer">
+    <span>AURA FASHION</span>
+    <span>{{ 'Thoughtfully curated, always.' | translate }}</span>
+  </footer>
 </main>

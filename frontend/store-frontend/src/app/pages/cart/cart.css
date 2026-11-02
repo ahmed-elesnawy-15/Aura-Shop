@@ -109,12 +109,20 @@
 
 .cart-item {
   display: grid;
-  grid-template-columns: 2fr auto auto auto;
+  grid-template-columns: 88px 2fr auto auto auto;
   align-items: center;
   gap: 24px;
   padding: 24px;
   border: 1px solid #eee;
   border-radius: 12px;
+}
+
+.cart-product-image {
+  width: 88px;
+  height: 104px;
+  border-radius: 8px;
+  background: #eeeae2;
+  object-fit: cover;
 }
 
 .item-details h2 {
@@ -183,11 +191,17 @@
 
 @media (max-width: 750px) {
   .cart-item {
-    grid-template-columns: 1fr auto;
+    grid-template-columns: 72px 1fr auto;
     gap: 12px;
   }
 
   .item-details {
-    grid-column: 1 / -1;
+    grid-column: 2 / -1;
+  }
+
+  .cart-product-image {
+    grid-row: span 2;
+    width: 72px;
+    height: 86px;
   }
 }
