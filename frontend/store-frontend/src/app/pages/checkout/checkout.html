@@ -1,1 +1,125 @@
-<p>checkout works!</p>
+<app-store-navbar />
+
+<main class="checkout-page">
+  <a routerLink="/cart" class="back-link">← {{ 'Back to Cart' | translate }}</a>
+
+  <section class="checkout-header">
+    <p class="eyebrow">{{ 'ALMOST THERE' | translate }}</p>
+    <h1>{{ 'Checkout' | translate }}</h1>
+    <p>{{ 'Enter your details so our team can contact you about delivery.' | translate }}</p>
+  </section>
+
+  <section class="checkout-card order-summary">
+    <h2>{{ 'Order Summary' | translate }}</h2>
+
+    @if (cartItems.length === 0) {
+      <p>{{ 'Your cart is empty.' | translate }}</p>
+      <a routerLink="/cart">{{ 'Return to Cart' | translate }}</a>
+    } @else {
+      @for (item of cartItems; track item.product.id) {
+        <div class="summary-item">
+          <div>
+            <h3>{{ item.product.name | translate }}</h3>
+            <p>{{ 'Quantity' | translate }}: {{ item.quantity }}</p>
+          </div>
+
+          <strong>
+            {{ item.product.price * item.quantity | localizedCurrency }}
+          </strong>
+        </div>
+      }
+
+      <div class="summary-total">
+        <span>{{ 'Total' | translate }}</span>
+        <strong>{{ totalPrice | localizedCurrency }}</strong>
+      </div>
+    }
+  </section>
+
+  <section class="checkout-card">
+    <h2>{{ 'Customer Information' | translate }}</h2>
+
+    <form #checkoutForm="ngForm" (ngSubmit)="placeOrder()">
+      <div class="form-group">
+        <label for="customerName">{{ 'Full Name' | translate }}</label>
+        <input
+          id="customerName"
+          name="customerName"
+          type="text"
+          [(ngModel)]="customerName"
+          [placeholder]="'Enter your full name' | translate"
+          required
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="phone">{{ 'Phone Number' | translate }}</label>
+        <input
+          id="phone"
+          name="phone"
+          type="tel"
+          [(ngModel)]="phone"
+          [placeholder]="'Enter your phone number' | translate"
+          required
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="email">{{ 'Email Address' | translate }}</label>
+        <input
+          id="email"
+          name="email"
+          type="email"
+          [(ngModel)]="email"
+          [placeholder]="'Enter your email address' | translate"
+          required
+          email
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="address">{{ 'Delivery Address' | translate }}</label>
+        <textarea
+          id="address"
+          name="address"
+          [(ngModel)]="address"
+          rows="3"
+          [placeholder]="'Enter your full delivery address' | translate"
+          required
+        ></textarea>
+      </div>
+
+      <div class="form-group">
+        <label for="notes">{{ 'Order Notes (Optional)' | translate }}</label>
+        <textarea
+          id="notes"
+          name="notes"
+          [(ngModel)]="notes"
+          rows="2"
+          [placeholder]="'Any additional delivery instructions?' | translate"
+        ></textarea>
+      </div>
+
+      <button
+        type="submit"
+        [disabled]="checkoutForm.invalid || cartItems.length === 0 || submitting"
+      >
+        {{ (submitting ? 'Placing Order...' : 'Place Order') | translate }}
+      </button>
+
+      @if (message) {
+        <p
+          [class.success-message]="!emailFailed"
+          [class.warning-message]="emailFailed"
+          role="status"
+        >
+          {{ message | translate }}
+        </p>
+      }
+
+      @if (errorMessage) {
+        <p class="error-message" role="alert">{{ errorMessage | translate }}</p>
+      }
+    </form>
+  </section>
+</main>

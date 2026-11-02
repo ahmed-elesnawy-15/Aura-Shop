@@ -1,31 +1,33 @@
 
+<app-store-navbar />
+
 <main class="favorites-page">
-  <h1>My Favorites</h1>
-  <p class="subtitle">Products you've saved for later.</p>
+  <h1>{{ 'My Favorites' | translate }}</h1>
+  <p class="subtitle">{{ "Products you've saved for later." | translate }}</p>
 
   @if (favoriteProducts.length === 0) {
     <section class="empty-state">
-      <h2>No favorites yet</h2>
-      <p>Visit the home page and save products you like.</p>
-      <a href="/">Explore Products</a>
+      <h2>{{ 'No favorites yet' | translate }}</h2>
+      <p>{{ 'Visit the home page and save products you like.' | translate }}</p>
+      <a routerLink="/">{{ 'Explore Products' | translate }}</a>
     </section>
   } @else {
     <section class="favorites-grid">
       @for (product of favoriteProducts; track product.id) {
         <article class="favorite-card">
           <div class="product-image">
-            {{ product.name.charAt(0) }}
+            {{ (product.name | translate).charAt(0) }}
           </div>
 
           <div class="product-info">
-            <h2>{{ product.name }}</h2>
-            <p>{{ product.description }}</p>
-            <strong>${{ product.price.toFixed(2) }}</strong>
+            <h2>{{ product.name | translate }}</h2>
+            <p>{{ product.description | translate }}</p>
+            <strong>{{ product.price | localizedCurrency }}</strong>
 
             <button
               type="button"
               (click)="removeFavorite(product)">
-              Remove Favorite
+              {{ 'Remove Favorite' | translate }}
             </button>
           </div>
         </article>
@@ -33,5 +35,5 @@
     </section>
   }
 
-  <a class="back-link" href="/">Continue Shopping</a>
+  <a class="back-link" routerLink="/">{{ 'Continue Shopping' | translate }}</a>
 </main>

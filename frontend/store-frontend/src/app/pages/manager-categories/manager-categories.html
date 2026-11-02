@@ -1,0 +1,144 @@
+
+<div class="categories-page">
+  <button
+    type="button"
+    class="back-button"
+    routerLink="/manager"
+  >
+    ← {{ 'Back to Dashboard' | translate }}
+  </button>
+
+  <header class="page-header">
+    <div>
+      <h1>{{ 'Categories Management' | translate }}</h1>
+      <p>{{ 'Manage your store categories.' | translate }}</p>
+    </div>
+    <app-language-switcher />
+  </header>
+
+  <!-- Create Category Form -->
+  <section class="categories-card">
+    <div class="card-header">
+      <h2>{{ 'Create New Category' | translate }}</h2>
+      <p>{{ 'Add a new category to your store.' | translate }}</p>
+    </div>
+
+    <form (ngSubmit)="createCategory()">
+      <div class="form-group">
+        <label for="categoryName">{{ 'Category Name' | translate }}</label>
+        <input
+          id="categoryName"
+          type="text"
+          name="name"
+          [(ngModel)]="newCategory.name"
+          [placeholder]="'e.g. Electronics' | translate"
+          required
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="categoryDescription">{{ 'Description' | translate }}</label>
+        <textarea
+          id="categoryDescription"
+          name="description"
+          [(ngModel)]="newCategory.description"
+          [placeholder]="'Describe this category...' | translate"
+          rows="3"
+          required
+        ></textarea>
+      </div>
+
+      <button type="submit" class="primary-button">{{ 'Create Category' | translate }}</button>
+    </form>
+
+    @if (successMessage) {
+      <p class="success-message">{{ successMessage | translate }}</p>
+    }
+
+    @if (errorMessage) {
+      <p class="error-message">{{ errorMessage | translate }}</p>
+    }
+  </section>
+
+  <!-- Categories List -->
+  <section class="categories-card">
+    <div class="card-header">
+      <h2>{{ 'All Categories' | translate }}</h2>
+      <p>{{ 'Total categories:' | translate }} {{ categories.length }}</p>
+    </div>
+
+    @if (loading) {
+      <p class="empty-state">{{ 'Loading categories...' | translate }}</p>
+    } @else {
+      <div class="categories-grid">
+        @for (category of categories; track category.id) {
+          <article class="category-card">
+            @if (editingCategoryId === category.id) {
+              <h3>{{ 'Edit Category' | translate }}</h3>
+
+              <form (ngSubmit)="saveCategory()">
+                <div class="form-group">
+                  <label for="editCategoryName">{{ 'Category Name' | translate }}</label>
+                  <input
+                    id="editCategoryName"
+                    type="text"
+                    name="editName"
+                    [(ngModel)]="editCategoryData.name"
+                    required
+                  />
+                </div>
+
+                <div class="form-group">
+                  <label for="editCategoryDescription">{{ 'Description' | translate }}</label>
+                  <textarea
+                    id="editCategoryDescription"
+                    name="editDescription"
+                    [(ngModel)]="editCategoryData.description"
+                    rows="3"
+                    required
+                  ></textarea>
+                </div>
+
+                <button type="submit" class="primary-button">
+                  {{ 'Save Changes' | translate }}
+                </button>
+
+                <button
+                  type="button"
+                  class="cancel-button"
+                  (click)="cancelEditing()"
+                >
+                  {{ 'Cancel' | translate }}
+                </button>
+              </form>
+            } @else {
+              <span class="category-id">{{ 'Category #' | translate }}{{ category.id }}</span>
+
+              <h3>{{ category.name | translate }}</h3>
+
+              <p>{{ category.description | translate }}</p>
+
+              <button
+                type="button"
+                class="edit-button"
+                (click)="startEditing(category)"
+              >
+                {{ 'Edit Category' | translate }}
+              </button>
+
+              <button
+                type="button"
+                class="delete-button"
+                (click)="deleteCategory(category)"
+              >
+                {{ 'Delete Category' | translate }}
+              </button>
+            }
+          </article>
+        } @empty {
+          <p class="empty-state">{{ 'No categories found.' | translate }}</p>
+        }
+      </div>
+    }
+  </section>
+</div>

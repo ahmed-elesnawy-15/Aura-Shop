@@ -1,7 +1,11 @@
 const express = require("express");
 const cors = require("cors");
+require("dotenv").config();
 const app = express();
 const productRoutes = require("./routes/productRoutes");
+const orderRoutes = require("./routes/orderRoutes");
+const categoryRoutes = require("./routes/categoryRoutes");
+const authRoutes = require("./routes/authRoutes");
 
 app.use(
   cors({
@@ -24,4 +28,7 @@ app.get("/api/health", (req, res) => {
   });
 });
 app.use("/api/products", productRoutes);
+app.use("/api/orders", orderRoutes);
+app.use("/api/categories", categoryRoutes);
+app.use("/api/auth", authRoutes);
 module.exports = app;

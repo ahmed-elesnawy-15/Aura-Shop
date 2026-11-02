@@ -1,5 +1,5 @@
 
-import { Injectable } from '@angular/core';
+import { Injectable, signal } from '@angular/core';
 import { Product } from './product';
 
 @Injectable({
@@ -7,6 +7,11 @@ import { Product } from './product';
 })
 export class FavoriteService {
   private storageKey = 'store-favorites';
+  readonly count = signal(0);
+
+  constructor() {
+    this.count.set(this.getFavorites().length);
+  }
 
   getFavorites(): Product[] {
     const savedFavorites = localStorage.getItem(this.storageKey);
@@ -43,5 +48,6 @@ export class FavoriteService {
       this.storageKey,
       JSON.stringify(updatedFavorites)
     );
+    this.count.set(updatedFavorites.length);
   }
 }

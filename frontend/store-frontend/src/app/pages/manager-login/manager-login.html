@@ -1,0 +1,51 @@
+
+<app-store-navbar />
+
+<div class="login-page">
+  <div class="login-card">
+    <div class="login-icon">S</div>
+
+    <p class="eyebrow">{{ 'STORE MANAGEMENT' | translate }}</p>
+    <h1>{{ 'Welcome Back' | translate }}</h1>
+    <p class="subtitle">{{ 'Sign in to manage your store.' | translate }}</p>
+
+    <form (ngSubmit)="onLogin()" #loginForm="ngForm">
+      <div class="form-group">
+        <label for="email">{{ 'Email Address' | translate }}</label>
+        <input
+          id="email"
+          name="email"
+          type="email"
+          [placeholder]="'manager@example.com' | translate"
+          autocomplete="username"
+          [(ngModel)]="email"
+          required
+          email
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="password">{{ 'Password' | translate }}</label>
+        <input
+          id="password"
+          name="password"
+          type="password"
+          [placeholder]="'Enter your password' | translate"
+          autocomplete="current-password"
+          [(ngModel)]="password"
+          required
+        />
+      </div>
+
+      <p class="error-message" *ngIf="errorMessage">
+        {{ errorMessage | translate }}
+      </p>
+
+      <button type="submit" [disabled]="isLoading || loginForm.invalid">
+        {{ (isLoading ? 'Signing In...' : 'Sign In') | translate }}
+      </button>
+    </form>
+
+    <a routerLink="/" class="back-link">← {{ 'Back to Store' | translate }}</a>
+  </div>
+</div>

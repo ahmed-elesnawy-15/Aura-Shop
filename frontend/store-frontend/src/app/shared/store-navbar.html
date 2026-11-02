@@ -1,0 +1,33 @@
+<header class="navbar">
+  <a class="brand" routerLink="/" aria-label="NOVA Market home">
+    <img src="nova-mark.svg" alt="" width="36" height="36">
+    <span>NOVA <span class="brand-light">Market</span></span>
+  </a>
+
+  <nav>
+    <a
+      routerLink="/"
+      routerLinkActive="active-link"
+      [routerLinkActiveOptions]="{ exact: true }"
+    >
+      {{ 'Home' | translate }}
+    </a>
+    <a routerLink="/favorites" routerLinkActive="active-link">
+      {{ 'Favorites' | translate }} ({{ favoriteCount }})
+    </a>
+    <a routerLink="/cart" routerLinkActive="active-link">
+      {{ 'Cart' | translate }} ({{ cartCount }})
+    </a>
+
+    @if (isManagerLoggedIn) {
+      <a routerLink="/manager" routerLinkActive="active-link">{{ 'Manager Dashboard' | translate }}</a>
+      <button type="button" class="manager-logout" (click)="logoutManager()">
+        {{ 'Logout' | translate }}
+      </button>
+    } @else {
+      <a routerLink="/manager/login" routerLinkActive="active-link">{{ 'Manager Login' | translate }}</a>
+    }
+
+    <app-language-switcher />
+  </nav>
+</header>

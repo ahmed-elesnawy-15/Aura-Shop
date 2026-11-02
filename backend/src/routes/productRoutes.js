@@ -1,16 +1,24 @@
+
 const express = require("express");
 const productController = require("../controllers/productController");
+const authMiddleware = require("../middleware/authMiddleware");
 
 const router = express.Router();
 
-// Get all products
+// Public routes: visitors can browse products
 router.get("/", productController.getAllProducts);
-
-// Create a product
-router.post("/", productController.createProduct);
-
-// Get one product by ID
 router.get("/:id", productController.getProductById);
-// Update a product by ID
-router.put("/:id", productController.updateProduct);
+
+// Protected route: manager can see inventory quantities
+router.get(
+  "/manager/all",
+  authMiddleware,
+  productController.getManagerProducts,
+);
+
+// Protected routes: manager-only product management
+router.post("/", authMiddleware, productController.createProduct);
+router.put("/:id", authMiddleware, productController.updateProduct);
+router.delete("/:id", authMiddleware, productController.deleteProduct);
+
 module.exports = router;

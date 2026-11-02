@@ -2,11 +2,15 @@
 import { Component } from '@angular/core';
 import { Product } from '../../services/product';
 import { FavoriteService } from '../../services/favorite';
+import { StoreNavbar } from '../../shared/store-navbar';
+import { TranslatePipe } from '../../shared/translate.pipe';
+import { RouterLink } from '@angular/router';
+import { LocalizedCurrencyPipe } from '../../shared/localized-currency.pipe';
 
 @Component({
   selector: 'app-favorites',
   standalone: true,
-  imports: [],
+  imports: [StoreNavbar, TranslatePipe, RouterLink, LocalizedCurrencyPipe],
   templateUrl: './favorites.html',
   styleUrl: './favorites.css'
 })

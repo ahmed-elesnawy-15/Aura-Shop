@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, signal } from '@angular/core';
 import { Product } from './product';
 
 export interface CartItem {
@@ -11,6 +11,11 @@ export interface CartItem {
 })
 export class CartService {
   private storageKey = 'store-cart';
+  readonly count = signal(0);
+
+  constructor() {
+    this.count.set(this.getCart().reduce((total, item) => total + item.quantity, 0));
+  }
 
   getCart(): CartItem[] {
     const savedCart = localStorage.getItem(this.storageKey);
@@ -46,14 +51,15 @@ export class CartService {
       });
     }
 
-    localStorage.setItem(this.storageKey, JSON.stringify(cart));
+    this.saveCart(cart);
   }
 
   saveCart(cart: CartItem[]): void {
     localStorage.setItem(this.storageKey, JSON.stringify(cart));
+    this.count.set(cart.reduce((total, item) => total + item.quantity, 0));
   }
 
   getCartCount(): number {
-    return this.getCart().reduce((total, item) => total + item.quantity, 0);
+    return this.count();
   }
 }

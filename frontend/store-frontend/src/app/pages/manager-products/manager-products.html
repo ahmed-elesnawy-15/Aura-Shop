@@ -1,0 +1,265 @@
+
+<div class="products-page">
+  <button
+    type="button"
+    class="back-button"
+    routerLink="/manager"
+  >
+    ← {{ 'Back to Dashboard' | translate }}
+  </button>
+
+  <header class="page-header">
+    <div>
+      <h1>{{ 'Products Management' | translate }}</h1>
+      <p>{{ 'Manage your store inventory and product information.' | translate }}</p>
+    </div>
+
+    <button type="button" class="add-button" (click)="openAddForm()">
+      + {{ 'Add Product' | translate }}
+    </button>
+    <app-language-switcher />
+  </header>
+
+  @if (successMessage) {
+    <p class="success-message">{{ successMessage | translate }}</p>
+  }
+
+  @if (errorMessage) {
+    <p class="error-message">{{ errorMessage | translate }}</p>
+  }
+
+  @if (showAddForm) {
+    <section class="products-card add-form-card">
+      <h2>{{ 'Add New Product' | translate }}</h2>
+
+      <form (ngSubmit)="saveProduct()">
+        <label for="productName">{{ 'Product Name' | translate }}</label>
+        <input
+          id="productName"
+          type="text"
+          name="name"
+          [(ngModel)]="newProduct.name"
+          required
+        />
+
+        <label for="productDescription">{{ 'Description' | translate }}</label>
+        <textarea
+          id="productDescription"
+          name="description"
+          [(ngModel)]="newProduct.description"
+          required
+        ></textarea>
+
+        <label for="productPrice">{{ 'Price (USD)' | translate }}</label>
+        <input
+          id="productPrice"
+          type="number"
+          name="price"
+          [(ngModel)]="newProduct.price"
+          min="0.01"
+          step="0.01"
+          required
+        />
+
+        <label for="productQuantity">{{ 'Stock Quantity' | translate }}</label>
+        <input
+          id="productQuantity"
+          type="number"
+          name="quantity"
+          [(ngModel)]="newProduct.quantity"
+          min="0"
+          step="1"
+          required
+        />
+
+        <label for="productCategory">{{ 'Category' | translate }}</label>
+        <select
+          id="productCategory"
+          name="categoryId"
+          [(ngModel)]="newProduct.categoryId"
+          required
+          [disabled]="categoriesLoading || categories.length === 0"
+        >
+          <option [ngValue]="0" disabled>
+            {{ (categoriesLoading ? 'Loading categories...' : 'Select a category') | translate }}
+          </option>
+
+          @for (category of categories; track category.id) {
+            <option [ngValue]="category.id">
+              {{ category.name | translate }}
+            </option>
+          }
+        </select>
+
+        @if (!categoriesLoading && categories.length === 0) {
+          <p class="error-message">
+            {{ 'No categories available. Please add a category first.' | translate }}
+          </p>
+        }
+
+        <div class="form-actions">
+          <button type="button" (click)="cancelAddForm()">{{ 'Cancel' | translate }}</button>
+
+          <button
+            type="submit"
+            [disabled]="isSaving || categoriesLoading || categories.length === 0"
+          >
+            {{ (isSaving ? 'Saving...' : 'Save Product') | translate }}
+          </button>
+        </div>
+      </form>
+    </section>
+  }
+
+  <section class="products-card">
+    <div class="card-header">
+      <div>
+        <h2>{{ 'All Products' | translate }}</h2>
+        <p>{{ 'Total products:' | translate }} {{ products.length }}</p>
+      </div>
+    </div>
+
+    <div class="table-wrapper">
+      @if (loading) {
+        <p class="empty-state">{{ 'Loading products...' | translate }}</p>
+      } @else if (errorMessage && products.length === 0) {
+        <p class="empty-state">{{ errorMessage | translate }}</p>
+        <button type="button" (click)="loadProducts()">{{ 'Try Again' | translate }}</button>
+      } @else {
+        <table>
+          <thead>
+            <tr>
+              <th>{{ 'ID' | translate }}</th>
+              <th>{{ 'Product' | translate }}</th>
+              <th>{{ 'Description' | translate }}</th>
+              <th>{{ 'Price' | translate }}</th>
+              <th>{{ 'Stock' | translate }}</th>
+              <th>{{ 'Category' | translate }}</th>
+              <th>{{ 'Actions' | translate }}</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (product of products; track product.id) {
+              @if (editingProductId === product.id) {
+                <tr>
+                  <td>#{{ product.id }}</td>
+
+                  <td>
+                    <input
+                      type="text"
+                      name="editName{{ product.id }}"
+                      [(ngModel)]="editProductData.name"
+                      required
+                    />
+                  </td>
+
+                  <td>
+                    <textarea
+                      name="editDescription{{ product.id }}"
+                      [(ngModel)]="editProductData.description"
+                      required
+                    ></textarea>
+                  </td>
+
+                  <td>
+                    <input
+                      type="number"
+                      name="editPrice{{ product.id }}"
+                      [(ngModel)]="editProductData.price"
+                      min="0.01"
+                      step="0.01"
+                      required
+                    />
+                  </td>
+
+                  <td>
+                    <input
+                      type="number"
+                      name="editQuantity{{ product.id }}"
+                      [(ngModel)]="editProductData.quantity"
+                      min="0"
+                      step="1"
+                      required
+                    />
+                  </td>
+
+                  <td>
+                    <select
+                      name="editCategory{{ product.id }}"
+                      [(ngModel)]="editProductData.categoryId"
+                      required
+                    >
+                      <option [ngValue]="0" disabled>
+                        {{ 'Select a category' | translate }}
+                      </option>
+
+                      @for (category of categories; track category.id) {
+                        <option [ngValue]="category.id">
+                          {{ category.name | translate }}
+                        </option>
+                      }
+                    </select>
+                  </td>
+
+                  <td>
+                    <button
+                      type="button"
+                      class="edit-button"
+                      (click)="saveEdit()"
+                      [disabled]="isUpdating"
+                    >
+                      {{ (isUpdating ? 'Saving...' : 'Save Changes') | translate }}
+                    </button>
+
+                    <button
+                      type="button"
+                      class="delete-button"
+                      (click)="cancelEdit()"
+                      [disabled]="isUpdating"
+                    >
+                      {{ 'Cancel' | translate }}
+                    </button>
+                  </td>
+                </tr>
+              } @else {
+                <tr>
+                  <td>#{{ product.id }}</td>
+                  <td>{{ product.name | translate }}</td>
+                  <td>{{ product.description | translate }}</td>
+                  <td>{{ product.price | localizedCurrency }}</td>
+                  <td>{{ product.quantity }}</td>
+                  <td>{{ getCategoryName(product.categoryId) | translate }}</td>
+
+                  <td>
+                    <button
+                      type="button"
+                      class="edit-button"
+                      (click)="startEdit(product)"
+                    >
+                      {{ 'Edit' | translate }}
+                    </button>
+
+                    <button
+                      type="button"
+                      class="delete-button"
+                      (click)="deleteProduct(product)"
+                    >
+                      {{ 'Delete' | translate }}
+                    </button>
+                  </td>
+                </tr>
+              }
+            } @empty {
+              <tr>
+                <td colspan="7" class="empty-state">
+                  {{ 'No products found.' | translate }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </div>
+  </section>
+</div>

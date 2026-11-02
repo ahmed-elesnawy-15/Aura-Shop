@@ -1,0 +1,212 @@
+<div class="dashboard">
+  <aside class="sidebar">
+    <h2>{{ 'Store Admin' | translate }}</h2>
+
+    <nav>
+      <a
+        routerLink="/manager"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{ exact: true }"
+      >
+        {{ 'Dashboard' | translate }}
+      </a>
+
+      <a routerLink="/manager/orders" routerLinkActive="active">{{ 'Orders' | translate }}</a>
+
+      <a routerLink="/manager/products" routerLinkActive="active">{{ 'Products' | translate }}</a>
+
+      <a routerLink="/manager/categories" routerLinkActive="active">{{ 'Categories' | translate }}</a>
+    </nav>
+
+    <app-language-switcher />
+
+    <a routerLink="/" class="back-link">{{ 'View Store' | translate }}</a>
+
+    <button type="button" class="logout-link" (click)="logout()">
+      <span class="logout-icon">↪</span>
+      <span>{{ 'Logout' | translate }}</span>
+    </button>
+  </aside>
+
+  <main class="main-content">
+    <header class="dashboard-header">
+      <div>
+        <h1>{{ 'Manager Dashboard' | translate }}</h1>
+        <p>{{ 'Manage your store and track orders.' | translate }}</p>
+      </div>
+
+      <span class="manager-badge">{{ 'Manager' | translate }}</span>
+    </header>
+
+    <section class="stats">
+      <article class="stat-card">
+        <p>{{ 'Total Orders' | translate }}</p>
+        <h2>{{ totalOrders }}</h2>
+      </article>
+
+      <article class="stat-card">
+        <p>{{ 'Open Orders' | translate }}</p>
+        <h2>{{ openOrders }}</h2>
+      </article>
+
+      <article class="stat-card">
+        <p>{{ 'Closed Orders' | translate }}</p>
+        <h2>{{ closedOrders }}</h2>
+      </article>
+    </section>
+
+    <section class="orders-section">
+      <div class="section-header">
+        <div>
+          <h2>{{ 'Recent Orders' | translate }}</h2>
+          <p>{{ 'Review customer orders and their status.' | translate }}</p>
+        </div>
+      </div>
+
+      <div class="table-wrapper">
+        @if (loading) {
+          <p class="empty-state">{{ 'Loading orders...' | translate }}</p>
+        } @else if (errorMessage) {
+          <p class="empty-state">{{ errorMessage | translate }}</p>
+          <button type="button" (click)="loadOrders()">{{ 'Try Again' | translate }}</button>
+        } @else {
+          <table>
+            <thead>
+              <tr>
+                <th>{{ 'Order ID' | translate }}</th>
+                <th>{{ 'Customer' | translate }}</th>
+                <th>{{ 'Phone' | translate }}</th>
+                <th>{{ 'Total' | translate }}</th>
+                <th>{{ 'Status' | translate }}</th>
+                <th>{{ 'Order Date' | translate }}</th>
+                <th>{{ 'Action' | translate }}</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              @for (order of orders; track order.id) {
+                <tr>
+                  <td>#{{ order.id }}</td>
+                  <td>{{ order.customerName }}</td>
+                  <td>{{ order.phone }}</td>
+                  <td>{{ order.totalPrice | localizedCurrency }}</td>
+                  <td>
+                    <span
+                      class="status-badge"
+                      [class.opened]="order.status === 'opened'"
+                      [class.closed]="order.status === 'closed'"
+                    >
+                      {{ order.status | translate }}
+                    </span>
+                  </td>
+                  <td>{{ order.createdAt | localizedDate }}</td>
+                  <td>
+                    <button type="button" (click)="viewOrderDetails(order)">{{ 'View Details' | translate }}</button>
+
+                    <button type="button" (click)="updateStatus(order)">
+                      {{ (order.status === 'opened' ? 'Close Order' : 'Reopen Order') | translate }}
+                    </button>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="7" class="empty-state">{{ 'No orders found.' | translate }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      </div>
+    </section>
+  </main>
+</div>
+@if (selectedOrder; as order) {
+  <div class="details-overlay">
+    <section class="details-panel">
+      <button
+        type="button"
+        class="close-button"
+        (click)="closeOrderDetails()"
+        [attr.aria-label]="'Close' | translate"
+        [attr.title]="'Close' | translate"
+      >
+        &times;
+      </button>
+
+      <h2>{{ 'Order #' | translate }}{{ order.id }}</h2>
+
+      <h3>{{ 'Customer Information' | translate }}</h3>
+      <p><strong>{{ 'Name' | translate }}:</strong> {{ order.customerName }}</p>
+      <p><strong>{{ 'Phone' | translate }}:</strong> {{ order.phone }}</p>
+      <p><strong>{{ 'Email' | translate }}:</strong> {{ order.email || ('Not provided' | translate) }}</p>
+      <p><strong>{{ 'Address' | translate }}:</strong> {{ order.address }}</p>
+
+      <h3>{{ 'Order Information' | translate }}</h3>
+      <p><strong>{{ 'Status' | translate }}:</strong> {{ order.status | translate }}</p>
+      <p><strong>{{ 'Customer Notes' | translate }}:</strong> {{ order.notes || ('No notes provided' | translate) }}</p>
+      <p><strong>{{ 'Created' | translate }}:</strong> {{ order.createdAt | localizedDate }}</p>
+
+      <div class="manager-notes">
+        <label for="managerNotes">{{ 'Manager Notes' | translate }}</label>
+        <textarea
+          id="managerNotes"
+          name="managerNotes"
+          [(ngModel)]="managerNotes"
+          rows="3"
+          [placeholder]="'Write notes about this order' | translate"
+          [disabled]="savingNotes"
+        ></textarea>
+        <button
+          type="button"
+          (click)="saveManagerNotes()"
+          [disabled]="savingNotes || !managerNotes.trim()"
+        >
+          {{ (savingNotes ? 'Saving...' : 'Save Notes') | translate }}
+        </button>
+        @if (order.managerNotes.length > 0) {
+          <ul class="manager-notes-list">
+            @for (note of order.managerNotes; track $index) {
+              <li>{{ note }}</li>
+            }
+          </ul>
+        } @else {
+          <p class="notes-empty">{{ 'No manager notes yet.' | translate }}</p>
+        }
+        @if (notesMessage) {
+          <p class="notes-message" role="status">{{ notesMessage | translate }}</p>
+        }
+        @if (notesErrorMessage) {
+          <p class="notes-error" role="alert">{{ notesErrorMessage | translate }}</p>
+        }
+      </div>
+
+      <h3>{{ 'Items' | translate }}</h3>
+
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>{{ 'Product' | translate }}</th>
+              <th>{{ 'Price' | translate }}</th>
+              <th>{{ 'Quantity' | translate }}</th>
+              <th>{{ 'Subtotal' | translate }}</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (item of order.items; track item.productId) {
+              <tr>
+                <td>{{ item.name | translate }}</td>
+                <td>{{ item.price | localizedCurrency }}</td>
+                <td>{{ item.quantity }}</td>
+                <td>{{ item.price * item.quantity | localizedCurrency }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <h3>{{ 'Total' | translate }}: {{ order.totalPrice | localizedCurrency }}</h3>
+    </section>
+  </div>
+}

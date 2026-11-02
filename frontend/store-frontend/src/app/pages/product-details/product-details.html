@@ -1,0 +1,42 @@
+
+<app-store-navbar />
+
+<main class="product-details">
+  @if (loading) {
+    <section class="status-message">
+      <p>{{ 'Loading product...' | translate }}</p>
+    </section>
+  } @else if (errorMessage) {
+    <section class="status-message">
+      <p class="error-message">{{ errorMessage | translate }}</p>
+      <a routerLink="/" class="back-link">{{ 'Back to Home' | translate }}</a>
+    </section>
+  } @else if (product) {
+    <a routerLink="/" class="back-link">← {{ 'Back to Home' | translate }}</a>
+
+    <section class="product-card">
+      <div class="product-info">
+        <p class="eyebrow">{{ 'PRODUCT DETAILS' | translate }}</p>
+
+        <h1>{{ product.name | translate }}</h1>
+
+        <p class="description">
+          {{ product.description | translate }}
+        </p>
+
+        <p class="price">
+          {{ product.price | localizedCurrency }}
+        </p>
+
+        <button type="button" routerLink="/cart">
+          {{ 'Go to Cart' | translate }}
+        </button>
+      </div>
+    </section>
+  } @else {
+    <section class="status-message">
+      <p>{{ 'Product information is unavailable.' | translate }}</p>
+      <a routerLink="/" class="back-link">{{ 'Back to Home' | translate }}</a>
+    </section>
+  }
+</main>

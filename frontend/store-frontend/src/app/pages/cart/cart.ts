@@ -1,13 +1,17 @@
 
 import { Component } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { CartItem, CartService } from '../../services/cart';
+import { StoreNavbar } from '../../shared/store-navbar';
+import { TranslatePipe } from '../../shared/translate.pipe';
+import { LocalizedCurrencyPipe } from '../../shared/localized-currency.pipe';
 
 @Component({
   selector: 'app-cart',
   standalone: true,
-  imports: [],
+  imports: [RouterLink, StoreNavbar, TranslatePipe, LocalizedCurrencyPipe],
   templateUrl: './cart.html',
-  styleUrl: './cart.css'
+  styleUrl: './cart.css',
 })
 export class Cart {
   cartItems: CartItem[] = [];
@@ -38,16 +42,17 @@ export class Cart {
 
   removeItem(item: CartItem): void {
     this.cartItems = this.cartItems.filter(
-      cartItem => cartItem.product.id !== item.product.id
+      (cartItem) => cartItem.product.id !== item.product.id,
     );
 
     this.cartService.saveCart(this.cartItems);
+    this.loadCart();
   }
 
   getTotal(): number {
     return this.cartItems.reduce(
       (total, item) => total + item.product.price * item.quantity,
-      0
+      0,
     );
   }
 }
