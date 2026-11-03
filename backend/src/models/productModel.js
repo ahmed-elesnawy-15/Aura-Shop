@@ -8,7 +8,7 @@ const productSchema = new mongoose.Schema(
     price: { type: Number, required: true, min: 0 },
     quantity: { type: Number, required: true, min: 0, validate: Number.isInteger },
     categoryId: { type: Number, default: null },
-    imageUrl: { type: String, required: true, trim: true },
+    imageData: { type: String, required: true },
   },
   { collection: "products", versionKey: false },
 );

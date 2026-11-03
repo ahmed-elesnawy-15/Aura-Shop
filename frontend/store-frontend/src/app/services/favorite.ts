@@ -1,6 +1,6 @@
 
 import { Injectable, signal } from '@angular/core';
-import { Product } from './product';
+import { normalizeProductImageUrl, Product } from './product';
 
 @Injectable({
   providedIn: 'root'
@@ -21,7 +21,9 @@ export class FavoriteService {
     }
 
     try {
-      return JSON.parse(savedFavorites) as Product[];
+      return (JSON.parse(savedFavorites) as Product[]).map(
+        normalizeProductImageUrl,
+      );
     } catch {
       return [];
     }

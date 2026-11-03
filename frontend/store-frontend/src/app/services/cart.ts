@@ -1,5 +1,5 @@
 import { Injectable, signal } from '@angular/core';
-import { Product } from './product';
+import { normalizeProductImageUrl, Product } from './product';
 
 export interface CartItem {
   product: Product;
@@ -31,7 +31,10 @@ export class CartService {
         return [];
       }
 
-      return parsed as CartItem[];
+      return (parsed as CartItem[]).map((item) => ({
+        ...item,
+        product: normalizeProductImageUrl(item.product),
+      }));
     } catch {
       return [];
     }

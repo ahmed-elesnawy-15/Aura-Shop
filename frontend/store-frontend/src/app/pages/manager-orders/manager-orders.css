@@ -3,7 +3,7 @@
   display: block;
   padding: 32px;
   color: #1f2937;
-  background: #f8fafc;
+  background: linear-gradient(180deg, #f5efe7 0%, #faf8f5 100%);
   min-height: 100vh;
 }
 
@@ -16,38 +16,42 @@
 }
 
 .eyebrow {
-  color: #64748b;
+  color: var(--color-brand-dark);
   font-size: 12px;
   font-weight: 700;
-  letter-spacing: 2px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
 }
 
 .page-header h1 {
   margin: 8px 0;
-  font-size: 30px;
+  font-size: clamp(2.2rem, 4vw, 3.2rem);
+  line-height: 1;
+  letter-spacing: -0.05em;
 }
 
 .page-header p {
-  color: #64748b;
+  color: #665e59;
 }
 
 .refresh-button,
 .status-button {
   border: none;
-  border-radius: 8px;
+  border-radius: 999px;
   padding: 12px 18px;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
-  transition: 0.2s;
+  transition: transform 0.2s ease, opacity 0.2s ease;
 }
 
 .refresh-button {
   color: white;
-  background: #2563eb;
+  background: linear-gradient(135deg, var(--color-brand), var(--color-brand-dark));
+  box-shadow: 0 16px 30px rgb(184 136 72 / 18%);
 }
 
 .refresh-button:hover {
-  background: #1d4ed8;
+  transform: translateY(-1px);
 }
 
 .orders-list {
@@ -56,11 +60,11 @@
 }
 
 .order-card {
-  background: white;
-  border: 1px solid #e2e8f0;
-  border-radius: 14px;
+  background: rgba(255, 253, 249, 0.8);
+  border: 1px solid #ebdfcf;
+  border-radius: 24px;
   padding: 24px;
-  box-shadow: 0 4px 12px rgb(15 23 42 / 4%);
+  box-shadow: 0 18px 48px rgb(58 44 27 / 7%);
 }
 
 .order-heading {
@@ -69,29 +73,31 @@
   align-items: flex-start;
   gap: 16px;
   padding-bottom: 20px;
-  border-bottom: 1px solid #e5e7eb;
+  border-bottom: 1px solid #ebdfcf;
 }
 
 .order-number {
-  color: #2563eb;
+  color: var(--color-brand-dark);
   font-size: 13px;
   font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .order-heading h2 {
   margin: 6px 0;
-  font-size: 22px;
+  font-size: 1.8rem;
 }
 
 .order-date {
-  color: #64748b;
+  color: #665e59;
   font-size: 13px;
 }
 
 .status {
-  background: #dcfce7;
-  color: #166534;
-  border-radius: 20px;
+  background: #e6f4ea;
+  color: #2d6a3a;
+  border-radius: 999px;
   padding: 7px 12px;
   font-size: 12px;
   font-weight: 700;
@@ -99,8 +105,8 @@
 }
 
 .status.closed {
-  background: #e2e8f0;
-  color: #475569;
+  background: #f0ebe3;
+  color: #665e59;
 }
 
 .customer-details {
@@ -112,16 +118,17 @@
 .customer-details p {
   margin: 0;
   overflow-wrap: anywhere;
+  color: #473f39;
 }
 
 .items-section {
   padding: 18px 0;
-  border-top: 1px solid #e5e7eb;
+  border-top: 1px solid #ebdfcf;
 }
 
 .items-section h3 {
   margin: 0 0 14px;
-  font-size: 16px;
+  font-size: 1.1rem;
 }
 
 .order-item {
@@ -129,7 +136,7 @@
   justify-content: space-between;
   gap: 16px;
   padding: 10px 0;
-  color: #475569;
+  color: #554d48;
 }
 
 .order-item strong {
@@ -143,27 +150,28 @@
   align-items: center;
   gap: 20px;
   padding-top: 20px;
-  border-top: 1px solid #e5e7eb;
+  border-top: 1px solid #ebdfcf;
 }
 
 .order-footer div {
   display: grid;
   gap: 6px;
-  color: #64748b;
+  color: #665e59;
 }
 
 .order-footer div strong {
-  color: #111827;
-  font-size: 22px;
+  color: #1f1a17;
+  font-size: 1.7rem;
 }
 
 .status-button {
   color: white;
-  background: #0f172a;
+  background: linear-gradient(135deg, var(--color-brand), var(--color-brand-dark));
+  box-shadow: 0 16px 30px rgb(184 136 72 / 18%);
 }
 
 .status-button:hover:not(:disabled) {
-  background: #334155;
+  transform: translateY(-1px);
 }
 
 .status-button:disabled {
@@ -172,30 +180,50 @@
 }
 
 .success-message {
-  color: lightgreen;
+  color: #1d7b4b;
   margin-bottom: 18px;
+  font-weight: 700;
 }
 
 .error-message {
-  color: #dc2626;
+  color: #b13d35;
   margin-bottom: 18px;
+  font-weight: 700;
 }
 
 .state-message,
 .empty-state {
   text-align: center;
   padding: 48px 20px;
-  color: #64748b;
+  color: #665e59;
 }
 
 .empty-state {
-  background: white;
-  border: 1px dashed #cbd5e1;
-  border-radius: 14px;
+  background: rgba(255, 253, 249, 0.8);
+  border: 1px dashed #dccbb0;
+  border-radius: 24px;
 }
 
 .empty-state h2 {
-  color: #1f2937;
+  color: #1f1a17;
+}
+
+.back-button {
+  display: inline-block;
+  margin-bottom: 24px;
+  padding: 10px 16px;
+  background: rgba(255, 253, 249, 0.8);
+  color: #2d241d;
+  border: 1px solid #ebdfcf;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+.back-button:hover {
+  transform: translateY(-1px);
 }
 
 @media (max-width: 640px) {
@@ -209,7 +237,7 @@
   }
 
   .page-header h1 {
-    font-size: 25px;
+    font-size: 2.1rem;
   }
 
   .order-card {
@@ -224,22 +252,4 @@
   .status-button {
     width: 100%;
   }
-}
-
-.back-button {
-  display: inline-block;
-  margin-bottom: 24px;
-  padding: 10px 16px;
-  background: #ffffff;
-  color: #374151;
-  border: 1px solid #d1d5db;
-  border-radius: 8px;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.2s;
-}
-
-.back-button:hover {
-  background: #f3f4f6;
 }

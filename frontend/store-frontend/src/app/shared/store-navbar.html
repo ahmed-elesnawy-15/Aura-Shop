@@ -1,6 +1,7 @@
 <header class="navbar">
-  <a class="brand" routerLink="/" aria-label="AURA FASHION home">
-    <img src="aura-logo.png" alt="" width="60" height="60">
+  <a class="brand" routerLink="/" [attr.aria-label]="'AURA FASHION home' | translate">
+    <img src="aura-logo.svg" [alt]="'AURA FASHION logo' | translate" width="54" height="54">
+    <span>AURA</span>
   </a>
 
   <nav>

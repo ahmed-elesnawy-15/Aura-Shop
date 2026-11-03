@@ -107,6 +107,7 @@
               <a class="details-button" [routerLink]="['/products', product.id]">{{ 'Discover piece' | translate }}</a>
               <button type="button" class="add-to-cart-button" (click)="addToCart(product)" [attr.aria-label]="'Add to cart' | translate">
                 <span aria-hidden="true">+</span>
+                <span>{{ 'Add to cart' | translate }}</span>
               </button>
             </div>
           </div>

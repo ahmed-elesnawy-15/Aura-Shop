@@ -1,34 +1,73 @@
 const productModel = require("../models/productModel");
 const categoryModel = require("../models/categoryModel");
 
-function isValidImageUrl(value) {
-  if (typeof value !== "string" || !value.trim() || value.length > 2048) {
+const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
+const IMAGE_SIGNATURES = {
+  jpeg: (buffer) =>
+    buffer.length >= 3 &&
+    buffer[0] === 0xff &&
+    buffer[1] === 0xd8 &&
+    buffer[2] === 0xff,
+  png: (buffer) =>
+    buffer.length >= 8 &&
+    buffer
+      .subarray(0, 8)
+      .equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])),
+  webp: (buffer) =>
+    buffer.length >= 12 &&
+    buffer.toString("ascii", 0, 4) === "RIFF" &&
+    buffer.toString("ascii", 8, 12) === "WEBP",
+  gif: (buffer) =>
+    buffer.length >= 6 &&
+    ["GIF87a", "GIF89a"].includes(buffer.toString("ascii", 0, 6)),
+};
+
+function isValidImageData(value) {
+  if (typeof value !== "string") {
     return false;
   }
 
-  if (value.startsWith("/products/")) {
-    return !value.includes("..");
-  }
-
-  try {
-    return ["http:", "https:"].includes(new URL(value).protocol);
-  } catch {
+  const match =
+    /^data:image\/(jpeg|png|webp|gif);base64,([A-Za-z0-9+/]+={0,2})$/.exec(
+      value,
+    );
+  if (!match) {
     return false;
   }
+
+  const [, format, encoded] = match;
+  const imageBuffer = Buffer.from(encoded, "base64");
+  if (
+    imageBuffer.length === 0 ||
+    imageBuffer.length > MAX_IMAGE_BYTES ||
+    imageBuffer.toString("base64") !== encoded ||
+    !IMAGE_SIGNATURES[format](imageBuffer)
+  ) {
+    return false;
+  }
+
+  return true;
+}
+
+function toApiProduct(product) {
+  const { _id, imageData, ...data } = product;
+  return {
+    ...data,
+    imageUrl: `/api/products/${product.id}/image`,
+  };
 }
 
 async function getAllProducts(req, res) {
   try {
     const products = await productModel.getAllProducts();
 
-    const publicProducts = products.map((product) => ({
-      id: product.id,
-      name: product.name,
-      description: product.description,
-      price: product.price,
-      categoryId: product.categoryId ?? null,
-      imageUrl: product.imageUrl,
-    }));
+    const publicProducts = products.map((product) => {
+      const { quantity, ...publicProduct } = toApiProduct(product);
+      return {
+        ...publicProduct,
+        categoryId: product.categoryId ?? null,
+      };
+    });
 
     res.status(200).json({
       success: true,
@@ -47,7 +86,14 @@ async function getAllProducts(req, res) {
 
 async function createProduct(req, res) {
   try {
-    const { name, description, price, quantity, categoryId, imageUrl } = req.body;
+    const {
+      name,
+      description,
+      price,
+      quantity,
+      categoryId,
+      imageData,
+    } = req.body;
 
     if (
       !name?.trim() ||
@@ -55,7 +101,7 @@ async function createProduct(req, res) {
       price === undefined ||
       quantity === undefined ||
       categoryId === undefined ||
-      !isValidImageUrl(imageUrl) ||
+      !isValidImageData(imageData) ||
       !Number.isFinite(Number(price)) ||
       !Number.isFinite(Number(quantity)) ||
       Number(price) < 0 ||
@@ -65,7 +111,7 @@ async function createProduct(req, res) {
       return res.status(400).json({
         success: false,
         message:
-          "Provide a name, description, photo URL, valid price, and non-negative integer quantity.",
+          "Provide a name, description, valid photo, valid price, and non-negative integer quantity.",
       });
     }
     if (
@@ -96,12 +142,12 @@ async function createProduct(req, res) {
       price: Number(price),
       quantity: Number(quantity),
       categoryId: Number(categoryId),
-      imageUrl: imageUrl.trim(),
+      imageData,
     });
 
     res.status(201).json({
       success: true,
-      data: newProduct,
+      data: toApiProduct(newProduct),
     });
   } catch (error) {
     console.error("Error creating product:", error);
@@ -123,14 +169,8 @@ async function getProductById(req, res) {
       });
     }
 
-    const publicProduct = {
-      id: product.id,
-      name: product.name,
-      description: product.description,
-      price: product.price,
-      categoryId: product.categoryId ?? null,
-      imageUrl: product.imageUrl,
-    };
+    const { quantity, ...publicProduct } = toApiProduct(product);
+    publicProduct.categoryId = product.categoryId ?? null;
 
     res.status(200).json({
       success: true,
@@ -145,9 +185,48 @@ async function getProductById(req, res) {
     });
   }
 }
+
+async function getProductImage(req, res) {
+  try {
+    const product = await productModel.getProductById(req.params.id);
+    const match =
+      product && isValidImageData(product.imageData)
+        ? /^data:image\/(jpeg|png|webp|gif);base64,([A-Za-z0-9+/]+={0,2})$/.exec(
+            product.imageData,
+          )
+        : null;
+
+    if (!match) {
+      return res.status(404).json({
+        success: false,
+        message: "Product image not found.",
+      });
+    }
+
+    const [, contentType, encodedImage] = match;
+    res.set("Content-Type", `image/${contentType}`);
+    res.set("X-Content-Type-Options", "nosniff");
+    res.set("Cache-Control", "no-store");
+    return res.status(200).send(Buffer.from(encodedImage, "base64"));
+  } catch (error) {
+    console.error("Error fetching product image:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to retrieve product image.",
+    });
+  }
+}
 async function updateProduct(req, res) {
   try {
-    const { name, description, price, quantity, categoryId, imageUrl } = req.body;
+    const {
+      name,
+      description,
+      price,
+      quantity,
+      categoryId,
+      imageData,
+    } = req.body;
 
     if (
       categoryId === undefined ||
@@ -174,7 +253,7 @@ async function updateProduct(req, res) {
     if (
       !name?.trim() ||
       !description?.trim() ||
-      !isValidImageUrl(imageUrl) ||
+      (imageData !== undefined && !isValidImageData(imageData)) ||
       price === undefined ||
       quantity === undefined ||
       !Number.isFinite(Number(price)) ||
@@ -194,8 +273,8 @@ async function updateProduct(req, res) {
       description: description.trim(),
       price: Number(price),
       quantity: Number(quantity),
-       categoryId: Number(categoryId),
-      imageUrl: imageUrl.trim(),
+      categoryId: Number(categoryId),
+      ...(imageData !== undefined ? { imageData } : {}),
     });
 
     if (!updatedProduct) {
@@ -207,7 +286,7 @@ async function updateProduct(req, res) {
 
     res.status(200).json({
       success: true,
-      data: updatedProduct,
+      data: toApiProduct(updatedProduct),
     });
   } catch (error) {
     console.error("Error updating product:", error);
@@ -250,7 +329,7 @@ async function getManagerProducts(req, res) {
     return res.status(200).json({
       success: true,
       count: products.length,
-      data: products,
+      data: products.map(toApiProduct),
     });
   } catch (error) {
     console.error("Error retrieving manager products:", error);
@@ -266,6 +345,7 @@ module.exports = {
   getAllProducts,
   createProduct,
   getProductById,
+  getProductImage,
   updateProduct,
   deleteProduct,
   getManagerProducts,

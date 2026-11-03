@@ -13,7 +13,7 @@
     <section class="cart-list">
       @for (item of cartItems; track item.product.id) {
         <article class="cart-item">
-          <img class="cart-product-image" [src]="item.product.imageUrl || 'products/fashion-look.jpg'" [alt]="item.product.name | translate" loading="lazy">
+          <img class="cart-product-image" [src]="item.product.imageUrl" [alt]="item.product.name | translate" loading="lazy">
           <div class="item-details">
             <h2>{{ item.product.name | translate }}</h2>
             <p>{{ item.product.description | translate }}</p>

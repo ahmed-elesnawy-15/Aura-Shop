@@ -28,7 +28,9 @@ export class ManagerProducts implements OnInit {
   showAddForm = false;
   isSaving = false;
   isUpdating = false;
+  isReadingImage = false;
   editingProductId: number | null = null;
+  editingProductImage = '';
 
   newProduct = {
     name: '',
@@ -36,7 +38,7 @@ export class ManagerProducts implements OnInit {
     price: 0,
     quantity: 0,
     categoryId: 0,
-    imageUrl: '',
+    imageData: '',
   };
 
   editProductData = {
@@ -45,7 +47,7 @@ export class ManagerProducts implements OnInit {
     price: 0,
     quantity: 0,
     categoryId: 0,
-    imageUrl: '',
+    imageData: '',
   };
 
   constructor(
@@ -118,15 +120,62 @@ export class ManagerProducts implements OnInit {
       price: 0,
       quantity: 0,
       categoryId: 0,
-      imageUrl: '',
+      imageData: '',
     };
+  }
+
+  onImageSelected(event: Event, isEdit = false): void {
+    const input = event.currentTarget as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) {
+      return;
+    }
+
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+    if (!allowedTypes.includes(file.type)) {
+      this.errorMessage = 'Choose a JPEG, PNG, WebP, or GIF image.';
+      input.value = '';
+      return;
+    }
+
+    if (file.size > 2 * 1024 * 1024) {
+      this.errorMessage = 'Image must be 2 MB or smaller.';
+      input.value = '';
+      return;
+    }
+
+    this.errorMessage = '';
+    this.isReadingImage = true;
+    const reader = new FileReader();
+
+    reader.onload = () => {
+      if (typeof reader.result !== 'string') {
+        this.errorMessage = 'Could not read the selected image.';
+      } else if (isEdit) {
+        this.editProductData.imageData = reader.result;
+        this.editingProductImage = reader.result;
+      } else {
+        this.newProduct.imageData = reader.result;
+      }
+
+      this.isReadingImage = false;
+      this.cdr.detectChanges();
+    };
+
+    reader.onerror = () => {
+      this.errorMessage = 'Could not read the selected image.';
+      this.isReadingImage = false;
+      this.cdr.detectChanges();
+    };
+
+    reader.readAsDataURL(file);
   }
 
   saveProduct(): void {
     if (
       !this.newProduct.name.trim() ||
       !this.newProduct.description.trim() ||
-      !this.isValidImageUrl(this.newProduct.imageUrl) ||
+      !this.isValidImageData(this.newProduct.imageData) ||
       !Number.isFinite(Number(this.newProduct.price)) ||
       this.newProduct.price <= 0 ||
       !Number.isInteger(Number(this.newProduct.quantity)) ||
@@ -152,7 +201,7 @@ export class ManagerProducts implements OnInit {
         price: Number(this.newProduct.price),
         quantity: Number(this.newProduct.quantity),
         categoryId: Number(this.newProduct.categoryId),
-        imageUrl: this.newProduct.imageUrl.trim(),
+        imageData: this.newProduct.imageData,
       })
       .subscribe({
         next: (response) => {
@@ -165,7 +214,7 @@ export class ManagerProducts implements OnInit {
             price: 0,
             quantity: 0,
             categoryId: 0,
-            imageUrl: '',
+            imageData: '',
           };
 
           this.successMessage =
@@ -193,8 +242,9 @@ export class ManagerProducts implements OnInit {
       price: product.price,
       quantity: product.quantity,
       categoryId: product.categoryId || 0,
-      imageUrl: product.imageUrl,
+      imageData: '',
     };
+    this.editingProductImage = product.imageUrl;
 
     this.errorMessage = '';
     this.successMessage = '';
@@ -209,8 +259,9 @@ export class ManagerProducts implements OnInit {
       price: 0,
       quantity: 0,
       categoryId: 0,
-      imageUrl: '',
+      imageData: '',
     };
+    this.editingProductImage = '';
 
     this.errorMessage = '';
   }
@@ -223,7 +274,8 @@ export class ManagerProducts implements OnInit {
     if (
       !this.editProductData.name.trim() ||
       !this.editProductData.description.trim() ||
-      !this.isValidImageUrl(this.editProductData.imageUrl) ||
+      (this.editProductData.imageData !== '' &&
+        !this.isValidImageData(this.editProductData.imageData)) ||
       !Number.isFinite(Number(this.editProductData.price)) ||
       this.editProductData.price <= 0 ||
       !Number.isInteger(Number(this.editProductData.quantity)) ||
@@ -252,7 +304,9 @@ export class ManagerProducts implements OnInit {
         price: Number(this.editProductData.price),
         quantity: Number(this.editProductData.quantity),
         categoryId: Number(this.editProductData.categoryId),
-        imageUrl: this.editProductData.imageUrl.trim(),
+        ...(this.editProductData.imageData
+          ? { imageData: this.editProductData.imageData }
+          : {}),
       })
       .subscribe({
         next: (response) => {
@@ -265,8 +319,9 @@ export class ManagerProducts implements OnInit {
             price: 0,
             quantity: 0,
             categoryId: 0,
-            imageUrl: '',
+            imageData: '',
           };
+          this.editingProductImage = '';
 
           this.successMessage =
             response.message || 'Product updated successfully!';
@@ -315,19 +370,9 @@ export class ManagerProducts implements OnInit {
     });
   }
 
-  private isValidImageUrl(value: string): boolean {
-    if (!value.trim()) {
-      return false;
-    }
-
-    if (value.startsWith('/products/')) {
-      return !value.includes('..');
-    }
-
-    try {
-      return ['http:', 'https:'].includes(new URL(value).protocol);
-    } catch {
-      return false;
-    }
+  private isValidImageData(value: string): boolean {
+    return /^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/.test(
+      value,
+    );
   }
 }
