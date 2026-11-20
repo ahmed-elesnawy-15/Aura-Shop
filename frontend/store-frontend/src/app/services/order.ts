@@ -18,12 +18,15 @@ export interface OrderRequest {
 export interface OrderResponse {
   success: boolean;
   message: string;
-  emailSent?: boolean;
   data?: {
-    id: number;
-    status: string;
-    totalPrice: number;
+    orderId: number;
+    checkoutUrl: string;
   };
+}
+
+export interface PaymentStatusResponse {
+  success: boolean;
+  paymentStatus: 'pending' | 'paid' | 'failed' | 'not_required';
 }
 
 @Injectable({
@@ -36,5 +39,11 @@ export class OrderService {
 
   createOrder(order: OrderRequest): Observable<OrderResponse> {
     return this.http.post<OrderResponse>(this.apiUrl, order);
+  }
+
+  getPaymentStatus(sessionId: string): Observable<PaymentStatusResponse> {
+    return this.http.get<PaymentStatusResponse>(
+      `${this.apiUrl}/payment-status/${encodeURIComponent(sessionId)}`,
+    );
   }
 }

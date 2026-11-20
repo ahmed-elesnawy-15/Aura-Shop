@@ -6,11 +6,18 @@ const productRoutes = require("./routes/productRoutes");
 const orderRoutes = require("./routes/orderRoutes");
 const categoryRoutes = require("./routes/categoryRoutes");
 const authRoutes = require("./routes/authRoutes");
+const orderController = require("./controllers/orderController");
 
 app.use(
   cors({
-    origin: "http://localhost:4200",
+    origin: process.env.FRONTEND_URL || "http://localhost:4200",
   }),
+);
+
+app.post(
+  "/api/orders/stripe-webhook",
+  express.raw({ type: "application/json" }),
+  orderController.handleStripeWebhook,
 );
 
 app.use(express.json({ limit: "3mb" }));

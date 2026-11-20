@@ -1,4 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { of } from 'rxjs';
+import { CategoryService } from '../../services/category';
 import { ManagerCategories } from './manager-categories';
 
 describe('ManagerCategories', () => {
@@ -8,6 +11,10 @@ describe('ManagerCategories', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [ManagerCategories],
+      providers: [
+        provideRouter([]),
+        { provide: CategoryService, useValue: { getCategories: () => of([]) } },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(ManagerCategories);

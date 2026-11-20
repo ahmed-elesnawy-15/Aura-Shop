@@ -52,6 +52,14 @@
           <span class="status" [class.closed]="order.status === 'closed'">
             {{ order.status | translate }}
           </span>
+          <span
+            class="payment-status"
+            [class.paid]="order.paymentStatus === 'paid'"
+            [class.pending]="order.paymentStatus === 'pending'"
+            [class.failed]="order.paymentStatus === 'failed'"
+          >
+            {{ order.paymentStatus | translate }}
+          </span>
         </div>
 
         <div class="customer-details">

@@ -6,7 +6,7 @@
   <section class="checkout-header">
     <p class="eyebrow">{{ 'ALMOST THERE' | translate }}</p>
     <h1>{{ 'Checkout' | translate }}</h1>
-    <p>{{ 'Enter your details so our team can contact you about delivery.' | translate }}</p>
+    <p>{{ 'Enter your details to continue to secure Stripe payment.' | translate }}</p>
   </section>
 
   <section class="checkout-card order-summary">
@@ -105,13 +105,13 @@
         type="submit"
         [disabled]="checkoutForm.invalid || cartItems.length === 0 || submitting"
       >
-        {{ (submitting ? 'Placing Order...' : 'Place Order') | translate }}
+        {{ (submitting ? 'Redirecting to Stripe...' : 'Continue to Payment') | translate }}
       </button>
 
       @if (message) {
         <p
-          [class.success-message]="!emailFailed"
-          [class.warning-message]="emailFailed"
+          [class.success-message]="!messageIsWarning"
+          [class.warning-message]="messageIsWarning"
           role="status"
         >
           {{ message | translate }}

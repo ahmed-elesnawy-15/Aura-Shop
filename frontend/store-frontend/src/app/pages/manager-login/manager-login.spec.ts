@@ -1,4 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { of } from 'rxjs';
+import { Auth } from '../../services/auth';
 import { ManagerLogin } from './manager-login';
 
 describe('ManagerLogin', () => {
@@ -8,6 +11,18 @@ describe('ManagerLogin', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [ManagerLogin],
+      providers: [
+        provideRouter([]),
+        {
+          provide: Auth,
+          useValue: {
+            login: () => of({ success: true, token: 'test-token', user: { email: '', role: 'manager' } }),
+            isLoggedIn: () => false,
+            logout: () => undefined,
+            saveToken: () => undefined,
+          },
+        },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(ManagerLogin);

@@ -1,15 +1,36 @@
 import { TestBed } from '@angular/core/testing';
-import { ManagerOrder } from './manager-order';
+import { provideHttpClient } from '@angular/common/http';
+import {
+  HttpTestingController,
+  provideHttpClientTesting,
+} from '@angular/common/http/testing';
+import { ManagerOrderService } from './manager-order';
 
-describe('ManagerOrder', () => {
-  let service: ManagerOrder;
+describe('ManagerOrderService', () => {
+  let service: ManagerOrderService;
+  let http: HttpTestingController;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({});
-    service = TestBed.inject(ManagerOrder);
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    service = TestBed.inject(ManagerOrderService);
+    http = TestBed.inject(HttpTestingController);
   });
 
-  it('should be created', () => {
-    expect(service).toBeTruthy();
+  afterEach(() => {
+    http.verify();
+  });
+
+  it('loads manager orders and unwraps the API response', () => {
+    let orders: unknown;
+
+    service.getOrders().subscribe((result) => (orders = result));
+
+    const request = http.expectOne('http://localhost:3000/api/orders');
+    expect(request.request.method).toBe('GET');
+    request.flush({ success: true, count: 0, data: [] });
+
+    expect(orders).toEqual([]);
   });
 });

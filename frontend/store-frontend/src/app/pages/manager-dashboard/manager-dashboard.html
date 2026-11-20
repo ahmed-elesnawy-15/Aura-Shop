@@ -78,6 +78,7 @@
                 <th>{{ 'Phone' | translate }}</th>
                 <th>{{ 'Total' | translate }}</th>
                 <th>{{ 'Status' | translate }}</th>
+                <th>{{ 'Payment' | translate }}</th>
                 <th>{{ 'Order Date' | translate }}</th>
                 <th>{{ 'Action' | translate }}</th>
               </tr>
@@ -99,6 +100,15 @@
                       {{ order.status | translate }}
                     </span>
                   </td>
+                  <td>
+                    <span
+                      class="status-badge"
+                      [class.closed]="order.paymentStatus === 'paid'"
+                      [class.opened]="order.paymentStatus === 'pending' || order.paymentStatus === 'failed'"
+                    >
+                      {{ order.paymentStatus | translate }}
+                    </span>
+                  </td>
                   <td>{{ order.createdAt | localizedDate }}</td>
                   <td>
                     <button type="button" (click)="viewOrderDetails(order)">{{ 'View Details' | translate }}</button>
@@ -110,7 +120,7 @@
                 </tr>
               } @empty {
                 <tr>
-                  <td colspan="7" class="empty-state">{{ 'No orders found.' | translate }}</td>
+                  <td colspan="8" class="empty-state">{{ 'No orders found.' | translate }}</td>
                 </tr>
               }
             </tbody>
@@ -143,6 +153,7 @@
 
       <h3>{{ 'Order Information' | translate }}</h3>
       <p><strong>{{ 'Status' | translate }}:</strong> {{ order.status | translate }}</p>
+      <p><strong>{{ 'Payment' | translate }}:</strong> {{ order.paymentStatus | translate }}</p>
       <p><strong>{{ 'Customer Notes' | translate }}:</strong> {{ order.notes || ('No notes provided' | translate) }}</p>
       <p><strong>{{ 'Created' | translate }}:</strong> {{ order.createdAt | localizedDate }}</p>
 

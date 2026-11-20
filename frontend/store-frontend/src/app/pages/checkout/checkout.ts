@@ -1,6 +1,6 @@
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 
 import { CartService, CartItem } from '../../services/cart';
 import { OrderService, OrderRequest } from '../../services/order';
@@ -27,18 +27,64 @@ export class Checkout implements OnInit {
 
   message = '';
   errorMessage = '';
-  emailFailed = false;
+  messageIsWarning = false;
   submitting = false;
 
   constructor(
     private cartService: CartService,
     private orderService: OrderService,
-    private router: Router,
+    private route: ActivatedRoute,
     private cdr: ChangeDetectorRef,
   ) {}
 
   ngOnInit(): void {
     this.loadCart();
+
+    const queryParams = this.route.snapshot.queryParamMap;
+    const payment = queryParams.get('payment');
+
+    if (payment === 'cancelled') {
+      this.message = 'Payment was cancelled. Your cart is still here.';
+      this.messageIsWarning = true;
+    }
+
+    if (payment === 'success') {
+      const sessionId = queryParams.get('session_id');
+      if (sessionId) {
+        this.verifyPayment(sessionId);
+      } else {
+        this.errorMessage = 'Could not verify the payment. Please try again.';
+      }
+    }
+  }
+
+  private verifyPayment(sessionId: string): void {
+    this.submitting = true;
+    this.orderService.getPaymentStatus(sessionId).subscribe({
+      next: (response) => {
+        if (response.paymentStatus === 'paid') {
+          this.cartService.saveCart([]);
+          this.loadCart();
+          this.message = 'Payment successful. Your order is confirmed.';
+        } else if (response.paymentStatus === 'pending') {
+          this.message = 'Your payment is still processing. Your cart has not been cleared.';
+          this.messageIsWarning = true;
+        } else {
+          this.message = 'Payment was not completed. Your cart is still here.';
+          this.messageIsWarning = true;
+        }
+
+        this.submitting = false;
+        this.cdr.detectChanges();
+      },
+      error: (error) => {
+        console.error('Error verifying payment:', error);
+        this.errorMessage =
+          error.error?.message || 'Could not verify the payment. Please try again.';
+        this.submitting = false;
+        this.cdr.detectChanges();
+      },
+    });
   }
 
   loadCart(): void {
@@ -53,7 +99,7 @@ export class Checkout implements OnInit {
   placeOrder(): void {
     this.message = '';
     this.errorMessage = '';
-    this.emailFailed = false;
+    this.messageIsWarning = false;
 
     if (this.submitting) {
       return;
@@ -86,21 +132,21 @@ export class Checkout implements OnInit {
 
     this.orderService.createOrder(order).subscribe({
       next: (response) => {
-        this.cartService.saveCart([]);
-        this.cartItems = [];
-        this.totalPrice = 0;
+        const checkoutUrl = response.data?.checkoutUrl;
+        if (!checkoutUrl) {
+          this.errorMessage = 'Could not start checkout. Please try again.';
+          this.submitting = false;
+          this.cdr.detectChanges();
+          return;
+        }
 
-        this.message = response.message || 'Order placed successfully!';
-        this.emailFailed = response.emailSent === false;
-        this.submitting = false;
-
-        this.cdr.detectChanges();
+        window.location.assign(checkoutUrl);
       },
       error: (error) => {
-        console.error('Error placing order:', error);
+        console.error('Error starting Stripe Checkout:', error);
 
-        this.errorMessage = error.error?.message || 'Could not place your order. Please try again.';
-
+        this.errorMessage =
+          error.error?.message || 'Could not start checkout. Please try again.';
         this.submitting = false;
         this.cdr.detectChanges();
       },

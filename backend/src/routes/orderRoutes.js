@@ -5,8 +5,9 @@ const authMiddleware = require("../middleware/authMiddleware");
 
 const router = express.Router();
 
-// Public route: customers can create orders
+// Public routes: customers can start checkout and verify their payment.
 router.post("/", orderController.createOrder);
+router.get("/payment-status/:sessionId", orderController.getPaymentStatus);
 
 // Protected routes: only the manager can view and manage orders
 router.get("/", authMiddleware, orderController.getAllOrders);

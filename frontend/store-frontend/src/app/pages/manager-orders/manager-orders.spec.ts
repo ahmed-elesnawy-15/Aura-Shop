@@ -1,16 +1,19 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ManagerOrders } from './manager-orders';
+import { provideHttpClient } from '@angular/common/http';
+import { provideRouter } from '@angular/router';
+import { ManagerOrdersPage } from './manager-orders';
 
-describe('ManagerOrders', () => {
-  let component: ManagerOrders;
-  let fixture: ComponentFixture<ManagerOrders>;
+describe('ManagerOrdersPage', () => {
+  let component: ManagerOrdersPage;
+  let fixture: ComponentFixture<ManagerOrdersPage>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [ManagerOrders],
+      imports: [ManagerOrdersPage],
+      providers: [provideHttpClient(), provideRouter([])],
     }).compileComponents();
 
-    fixture = TestBed.createComponent(ManagerOrders);
+    fixture = TestBed.createComponent(ManagerOrdersPage);
     component = fixture.componentInstance;
     await fixture.whenStable();
   });

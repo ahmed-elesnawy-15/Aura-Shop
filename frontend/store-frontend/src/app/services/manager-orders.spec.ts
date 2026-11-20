@@ -1,15 +1,37 @@
 import { TestBed } from '@angular/core/testing';
-import { ManagerOrders } from './manager-orders';
+import { provideHttpClient } from '@angular/common/http';
+import {
+  HttpTestingController,
+  provideHttpClientTesting,
+} from '@angular/common/http/testing';
+import { ManagerOrderService } from './manager-order';
 
-describe('ManagerOrders', () => {
-  let service: ManagerOrders;
+describe('ManagerOrderService', () => {
+  let service: ManagerOrderService;
+  let http: HttpTestingController;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({});
-    service = TestBed.inject(ManagerOrders);
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    service = TestBed.inject(ManagerOrderService);
+    http = TestBed.inject(HttpTestingController);
   });
 
-  it('should be created', () => {
-    expect(service).toBeTruthy();
+  afterEach(() => {
+    http.verify();
+  });
+
+  it('sends manager order status updates to the API', () => {
+    service.updateOrderStatus(42, 'closed').subscribe();
+
+    const request = http.expectOne('http://localhost:3000/api/orders/42/status');
+    expect(request.request.method).toBe('PATCH');
+    expect(request.request.body).toEqual({ status: 'closed' });
+    request.flush({
+      success: true,
+      message: 'Order status updated successfully.',
+      data: {},
+    });
   });
 });

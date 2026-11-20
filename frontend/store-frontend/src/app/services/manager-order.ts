@@ -21,6 +21,7 @@ export interface ManagerOrder {
   items: OrderItem[];
   totalPrice: number;
   status: 'opened' | 'closed';
+  paymentStatus: 'pending' | 'paid' | 'failed' | 'not_required';
   createdAt: string;
 }
 
