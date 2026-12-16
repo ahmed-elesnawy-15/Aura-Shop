@@ -1,167 +1,347 @@
-# NTI Store
+# 🛍️ Aura Shop — Full-Stack E-Commerce Platform
 
-A full-stack store application with an Angular frontend and a Node.js/Express
-backend. The backend uses MongoDB, Stripe Checkout, JWT authentication, and
-SMTP email notifications.
+<p align="center">
+  A modern full-stack e-commerce application built with the MEAN stack, featuring secure authentication, online payments, and automated email notifications.
+</p>
 
-## Project structure
+<p align="center">
+  <img src="https://img.shields.io/badge/Angular-22-DD0031?logo=angular&logoColor=white" alt="Angular">
+  <img src="https://img.shields.io/badge/Node.js-Backend-339933?logo=nodedotjs&logoColor=white" alt="Node.js">
+  <img src="https://img.shields.io/badge/Express.js-5-000000?logo=express&logoColor=white" alt="Express">
+  <img src="https://img.shields.io/badge/MongoDB-Database-47A248?logo=mongodb&logoColor=white" alt="MongoDB">
+  <img src="https://img.shields.io/badge/TypeScript-Language-3178C6?logo=typescript&logoColor=white" alt="TypeScript">
+  <img src="https://img.shields.io/badge/Stripe-Payments-635BFF?logo=stripe&logoColor=white" alt="Stripe">
+</p>
+
+---
+
+## 📖 Overview
+
+**Aura Shop** is a full-stack e-commerce application developed as part of the National Telecommunication Institute (NTI) training program.
+
+The project combines an Angular frontend with a Node.js and Express backend, using MongoDB for data persistence.
+
+It integrates JWT-based authentication, Stripe Checkout for online payments, and Nodemailer for email notifications through SMTP.
+
+The application demonstrates practical implementation of full-stack development concepts, RESTful API integration, database management, authentication, and third-party service integration.
+
+## ✨ Core Features
+
+- **Modern Frontend:** Angular 22 application built with TypeScript and RxJS.
+- **Backend API:** RESTful API developed using Node.js and Express 5.
+- **Database Management:** MongoDB integration using Mongoose.
+- **Authentication:** JWT-based authentication.
+- **Online Payments:** Stripe Checkout integration.
+- **Email Notifications:** Automated email functionality using Nodemailer and SMTP.
+- **Environment Configuration:** Sensitive configuration managed through environment variables.
+
+## 🛠️ Technology Stack
+
+### Frontend
+| Technology | Purpose |
+|---|---|
+| Angular 22 | Frontend framework |
+| TypeScript | Application development |
+| RxJS | Reactive programming |
+| HTML5 / CSS3 | Structure and styling |
+
+### Backend
+| Technology | Purpose |
+|---|---|
+| Node.js | JavaScript runtime |
+| Express 5 | Backend framework |
+| Mongoose | MongoDB object modeling |
+| JWT | Authentication |
+| Stripe | Payment processing |
+| Nodemailer | Email notifications |
+
+### Database & External Services
+- MongoDB
+- Stripe Checkout
+- SMTP Email Service
+
+## 🏗️ Project Architecture
+
+The application follows a client-server architecture.
 
 ```text
-backend/                 Express API
-frontend/store-frontend/ Angular application
+Aura-Shop/
+│
+├── backend/
+│   ├── Express API
+│   ├── Routes
+│   ├── Controllers
+│   ├── Models
+│   ├── Middleware
+│   ├── Configuration
+│   └── package.json
+│
+├── frontend/
+│   └── store-frontend/
+│       ├── Angular Application
+│       ├── Components
+│       ├── Services
+│       ├── Environments
+│       └── package.json
+│
+├── .gitignore
+└── README.md
 ```
 
-## Technology stack
+*The structure above provides a high-level overview of the project.*
 
-- Frontend: Angular 22, TypeScript, RxJS
-- Backend: Node.js, Express 5
-- Database: MongoDB with Mongoose
-- Authentication: JWT
-- Payments: Stripe Checkout
-- Email: Nodemailer with SMTP
+### Application Workflow
 
-## Local setup
+```text
+       Customer
+           |
+           v
+    Angular Frontend
+           |
+           v
+      Express API
+           |
+     +-----+------+
+     |     |      |
+     v     v      v
+  MongoDB Stripe SMTP
+```
 
-### Requirements
+## ⚙️ Getting Started
+
+Follow these instructions to run Aura Shop locally.
+
+### Prerequisites
+
+Make sure you have installed:
 
 - Node.js and npm
-- MongoDB
-- A Stripe test account
-- An SMTP server (Mailpit can be used locally)
+- MongoDB or a MongoDB Atlas account
+- Git
+- A Stripe account for test payments
+- SMTP credentials for email functionality
 
-### 1. Start the backend
+### 1. Clone the Repository
 
-```powershell
+```bash
+git clone https://github.com/ahmed-elesnawy-15/Aura-Shop.git
+```
+
+Navigate to the project directory:
+
+```bash
+cd Aura-Shop
+```
+
+### 2. Backend Setup
+
+Navigate to the backend directory:
+
+```bash
 cd backend
+```
+
+Create your local environment file:
+
+**Windows PowerShell:**
+```powershell
 Copy-Item .env.example .env
+```
+
+Install dependencies:
+
+```bash
 npm install
+```
+
+Configure the required environment variables inside `backend/.env`.
+
+Start the backend:
+
+```bash
 npm start
 ```
 
-Edit `backend/.env` and provide real local values. Never commit this file or
-publish its secrets. The example variables are documented in
-[backend/.env.example](backend/.env.example).
+The backend API runs at:
 
-The API runs at `http://localhost:3000` by default.
+```text
+http://localhost:3000
+```
 
-### 2. Start the frontend
+### 3. Frontend Setup
 
-Open a second terminal:
+Open another terminal and navigate to the Angular application:
 
-```powershell
+```bash
 cd frontend/store-frontend
+```
+
+Install dependencies:
+
+```bash
 npm install
+```
+
+Start the Angular development server:
+
+```bash
 npm start
 ```
 
-The frontend runs at `http://localhost:4200` by default.
+The frontend runs at:
 
-## Tests
+```text
+http://localhost:4200
+```
 
-Run backend tests:
+Open the application in your browser:
 
-```powershell
+```text
+http://localhost:4200
+```
+
+## 🔐 Environment Configuration
+
+The backend requires environment variables to configure database access, authentication, payments, and email services.
+
+Create a `.env` file inside the backend directory using `.env.example` as a template.
+
+Important configuration variables include:
+
+| Variable | Description |
+|---|---|
+| `PORT` | Backend server port |
+| `MONGODB_URI` | MongoDB connection string |
+| `JWT_SECRET` | JWT signing secret |
+| `MANAGER_EMAIL` | Manager account email |
+| `MANAGER_PASSWORD_HASH` | Manager password hash |
+| `STRIPE_SECRET_KEY` | Stripe secret API key |
+| `STRIPE_WEBHOOK_SECRET` | Stripe webhook signing secret |
+| `FRONTEND_URL` | Frontend application URL |
+| SMTP variables | Email service configuration |
+
+Refer to [`backend/.env.example`](backend/.env.example) for the actual variable names and configuration structure.
+
+**Security Notice:** Never commit your `.env` file or expose secret keys, database credentials, JWT secrets, or SMTP passwords.
+
+## 💳 Payment Integration
+
+Aura Shop integrates Stripe Checkout to handle online payment processing.
+
+The payment integration uses Stripe's test environment during development.
+
+Payment workflow:
+
+1. Customer initiates checkout.
+2. Backend creates a Stripe Checkout Session.
+3. Customer is redirected to Stripe Checkout.
+4. Stripe processes the test payment.
+5. Backend handles payment confirmation through the configured webhook.
+
+Webhook endpoint:
+
+```text
+/api/orders/stripe-webhook
+```
+
+The complete URL depends on your deployed backend domain.
+
+## 📧 Email Integration
+
+The application uses Nodemailer with SMTP to support email notifications.
+
+SMTP configuration is managed through backend environment variables.
+
+This allows the backend to communicate with an external email service without exposing email credentials in the frontend.
+
+## 🧪 Testing
+
+### Backend Tests
+
+```bash
 cd backend
 npm test
 ```
 
-Run frontend tests:
+### Frontend Tests
 
-```powershell
+```bash
 cd frontend/store-frontend
 npm test -- --watch=false
 ```
 
-## Publish this project to GitHub
+### Production Build
 
-### 1. Create a GitHub repository
+To generate an Angular production build:
 
-1. Sign in to GitHub.
-2. Select **New repository**.
-3. Enter a repository name, for example `nti-store`.
-4. Choose Public or Private.
-5. Do not add an initial README, `.gitignore`, or license because this project
-   already has a README and Git configuration.
-6. Create the repository.
-
-### 2. Check that secrets and generated folders are excluded
-
-The root [.gitignore](.gitignore) excludes `.env` files, `node_modules`,
-Angular build output, caches, and logs. Confirm that no secret or dependency
-directory is staged:
-
-```powershell
-git status
-git check-ignore -v backend/.env
-git check-ignore -v backend/node_modules
-git check-ignore -v frontend/store-frontend/node_modules
-```
-
-Do not commit Stripe secret keys, JWT secrets, MongoDB credentials, SMTP
-passwords, or real manager password hashes. `.env.example` contains placeholders
-only and may be committed.
-
-### 3. Commit the project
-
-```powershell
-git add .
-git status
-git diff --cached --stat
-git commit -m "Initial commit"
-```
-
-### 4. Add GitHub as the remote and push
-
-Replace `YOUR_USERNAME` and `YOUR_REPOSITORY`:
-
-```powershell
-git remote add origin https://github.com/YOUR_USERNAME/YOUR_REPOSITORY.git
-git branch -M main
-git push -u origin main
-```
-
-If the repository has already been initialized on GitHub, use:
-
-```powershell
-git remote set-url origin https://github.com/YOUR_USERNAME/YOUR_REPOSITORY.git
-git push -u origin main
-```
-
-For SSH, use:
-
-```powershell
-git remote set-url origin git@github.com:YOUR_USERNAME/YOUR_REPOSITORY.git
-git push -u origin main
-```
-
-### 5. Deploy the application
-
-GitHub hosting is suitable for source control and for deploying the Angular
-frontend with GitHub Pages or another static host. The Node.js backend requires
-a server or platform that supports persistent Node.js processes, for example
-Render, Railway, or a VPS.
-
-Before deploying, make these changes:
-
-1. Replace the hard-coded `http://localhost:3000/api` values in the Angular
-   service files with an environment-specific API URL.
-2. Set `FRONTEND_URL` on the backend to the deployed frontend origin.
-3. Set `MONGODB_URI`, `JWT_SECRET`, `MANAGER_EMAIL`,
-   `MANAGER_PASSWORD_HASH`, Stripe keys, and SMTP variables in the hosting
-   provider's environment settings.
-4. Register the deployed webhook URL with Stripe:
-   `https://YOUR-BACKEND/api/orders/stripe-webhook`.
-5. Configure CORS for the exact deployed frontend domain.
-6. Build and test the frontend before deployment:
-
-```powershell
+```bash
 cd frontend/store-frontend
 npm run build
 ```
 
-## Security reminder
+## 🚀 Deployment
 
-- Never commit `.env` or real credentials.
-- Use Stripe test keys for development.
-- Rotate any key or password that has previously been committed.
-- Restrict MongoDB network access and use a strong database password.
+The application is designed to be deployed using separate hosting services for the frontend, backend, and database.
+
+| Component | Deployment Platform |
+|---|---|
+| Angular Frontend | Vercel |
+| Node.js Backend | Render |
+| MongoDB Database | MongoDB Atlas |
+| Payment Processing | Stripe |
+| Email Service | SMTP Provider |
+
+### Deployment Requirements
+
+Before deployment:
+
+1. Replace hardcoded localhost API URLs with environment-specific API configuration.
+2. Configure the production MongoDB connection string.
+3. Set the required environment variables in the backend hosting platform.
+4. Configure CORS to allow the deployed frontend domain.
+5. Configure Stripe production or test credentials as appropriate.
+6. Register the deployed Stripe webhook endpoint.
+7. Update frontend success and cancellation URLs where required.
+8. Test authentication, payments, database operations, and email functionality.
+
+**Live Demo:** Coming Soon.
+
+## 🔒 Security Practices
+
+- Environment variables are used for sensitive configuration.
+- JWT is used for authentication.
+- Stripe secret credentials remain on the backend.
+- Database credentials must never be exposed publicly.
+- SMTP credentials are stored outside the frontend.
+- `.gitignore` excludes environment files and generated dependencies.
+
+## 🎯 Project Goals
+
+This project focuses on applying practical full-stack development skills through the implementation of:
+
+- Modern frontend development with Angular.
+- RESTful API development with Express.
+- Database integration with MongoDB.
+- Authentication and authorization concepts.
+- Third-party payment integration.
+- Backend email services.
+- Application configuration and deployment.
+
+## 👨‍💻 Author
+
+**Ahmed Sabry Hamed Elesnawy**
+
+Full-Stack Web Developer | MEAN Stack Developer
+
+- GitHub: [@ahmed-elesnawy-15](https://github.com/ahmed-elesnawy-15)
+- Project Repository: [Aura-Shop](https://github.com/ahmed-elesnawy-15/Aura-Shop)
+
+---
+
+<p align="center">
+  Developed as part of the <strong>NTI Training Program</strong>.
+</p>
+
+<p align="center">
+  ⭐ If you find this project interesting, consider giving it a star!
+</p>
