@@ -5,6 +5,22 @@
   <h1>{{ 'My Favorites' | translate }}</h1>
   <p class="subtitle">{{ "Products you've saved for later." | translate }}</p>
 
+  @if (priceChanged) {
+    <p class="warning-message" role="status">
+      {{ 'Some favorite product prices have changed and were refreshed.' | translate }}
+    </p>
+  }
+
+  @if (unavailableFavorites) {
+    <p class="warning-message" role="status">
+      {{ 'Some saved products are no longer in the catalog.' | translate }}
+    </p>
+  }
+
+  @if (refreshError) {
+    <p class="warning-message" role="alert">{{ refreshError | translate }}</p>
+  }
+
   @if (favoriteProducts.length === 0) {
     <section class="empty-state">
       <h2>{{ 'No favorites yet' | translate }}</h2>

@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 
 import {
+  FulfillmentStatus,
   ManagerOrder,
   ManagerOrderService,
 } from '../../services/manager-order';
@@ -32,6 +33,8 @@ export class ManagerDashboard implements OnInit {
   orders: ManagerOrder[] = [];
   loading = true;
   errorMessage = '';
+  statusUpdateError = '';
+  updatingOrderId: number | null = null;
   selectedOrder: ManagerOrder | null = null;
   managerNotes = '';
   savingNotes = false;
@@ -73,38 +76,65 @@ export class ManagerDashboard implements OnInit {
     });
   }
 
-  updateStatus(order: ManagerOrder): void {
-    const newStatus: 'opened' | 'closed' =
-      order.status === 'opened' ? 'closed' : 'opened';
+  updateStatus(order: ManagerOrder, fulfillmentStatus: FulfillmentStatus): void {
+    if (
+      this.updatingOrderId === order.id ||
+      order.fulfillmentStatus === fulfillmentStatus
+    ) {
+      return;
+    }
 
-    this.orderService.updateOrderStatus(order.id, newStatus).subscribe({
-      next: (response) => {
-        order.status = response.data.status;
+    this.statusUpdateError = '';
+    this.updatingOrderId = order.id;
 
-        if (this.selectedOrder?.id === order.id) {
-          this.selectedOrder = response.data;
-        }
+    this.orderService
+      .updateFulfillmentStatus(order.id, fulfillmentStatus)
+      .subscribe({
+        next: (response) => {
+          Object.assign(order, response.data);
 
-        this.cdr.detectChanges();
-      },
-      error: (error) => {
-        console.error('Error updating order status:', error);
-        this.errorMessage = 'Could not update the order status.';
-        this.cdr.detectChanges();
-      },
-    });
+          if (this.selectedOrder?.id === order.id) {
+            this.selectedOrder = response.data;
+          }
+
+          this.updatingOrderId = null;
+          this.cdr.detectChanges();
+        },
+        error: (error) => {
+          console.error('Error updating order status:', error);
+          this.statusUpdateError = 'Could not update the order status.';
+          this.updatingOrderId = null;
+          this.cdr.detectChanges();
+        },
+      });
   }
 
   get totalOrders(): number {
     return this.orders.length;
   }
 
-  get openOrders(): number {
-    return this.orders.filter((order) => order.status === 'opened').length;
+  get processingOrders(): number {
+    return this.orders.filter(
+      (order) => order.fulfillmentStatus === 'processing',
+    ).length;
   }
 
-  get closedOrders(): number {
-    return this.orders.filter((order) => order.status === 'closed').length;
+  get shippedOrders(): number {
+    return this.orders.filter(
+      (order) => order.fulfillmentStatus === 'shipped',
+    ).length;
+  }
+
+  get deliveredOrders(): number {
+    return this.orders.filter(
+      (order) => order.fulfillmentStatus === 'delivered',
+    ).length;
+  }
+
+  get cancelledOrders(): number {
+    return this.orders.filter(
+      (order) => order.fulfillmentStatus === 'cancelled',
+    ).length;
   }
 
   viewOrderDetails(order: ManagerOrder): void {

@@ -198,7 +198,7 @@ export class ManagerProducts implements OnInit {
       .createProduct({
         name: this.newProduct.name.trim(),
         description: this.newProduct.description.trim(),
-        price: Number(this.newProduct.price),
+        price: Math.round(Number(this.newProduct.price) * 100),
         quantity: Number(this.newProduct.quantity),
         categoryId: Number(this.newProduct.categoryId),
         imageData: this.newProduct.imageData,
@@ -239,7 +239,7 @@ export class ManagerProducts implements OnInit {
     this.editProductData = {
       name: product.name,
       description: product.description,
-      price: product.price,
+      price: product.price / 100,
       quantity: product.quantity,
       categoryId: product.categoryId || 0,
       imageData: '',
@@ -301,7 +301,7 @@ export class ManagerProducts implements OnInit {
       .updateProduct(productId, {
         name: this.editProductData.name.trim(),
         description: this.editProductData.description.trim(),
-        price: Number(this.editProductData.price),
+        price: Math.round(Number(this.editProductData.price) * 100),
         quantity: Number(this.editProductData.quantity),
         categoryId: Number(this.editProductData.categoryId),
         ...(this.editProductData.imageData

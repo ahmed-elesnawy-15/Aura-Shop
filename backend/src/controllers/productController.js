@@ -1,5 +1,6 @@
 const productModel = require("../models/productModel");
 const categoryModel = require("../models/categoryModel");
+const parsePagination = require("../utils/pagination");
 
 const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
 const IMAGE_SIGNATURES = {
@@ -50,16 +51,28 @@ function isValidImageData(value) {
 }
 
 function toApiProduct(product) {
-  const { _id, imageData, ...data } = product;
+  const { _id, imageData, imageVersion, ...data } = product;
   return {
     ...data,
-    imageUrl: `/api/products/${product.id}/image`,
+    imageUrl: `/api/products/${product.id}/image?v=${encodeURIComponent(imageVersion || "0")}`,
   };
 }
 
 async function getAllProducts(req, res) {
   try {
-    const products = await productModel.getAllProducts();
+    const pagination = parsePagination(req.query);
+
+    if (!pagination) {
+      return res.status(400).json({
+        success: false,
+        message: "Page and limit must be positive integers.",
+      });
+    }
+
+    const [products, totalItems] = await Promise.all([
+      productModel.getAllProducts(pagination),
+      productModel.countProducts(),
+    ]);
 
     const publicProducts = products.map((product) => {
       const { quantity, ...publicProduct } = toApiProduct(product);
@@ -71,7 +84,13 @@ async function getAllProducts(req, res) {
 
     res.status(200).json({
       success: true,
-      count: publicProducts.length,
+      count: totalItems,
+      pagination: {
+        page: pagination.page,
+        limit: pagination.limit,
+        totalItems,
+        totalPages: Math.ceil(totalItems / pagination.limit),
+      },
       data: publicProducts,
     });
   } catch (error) {
@@ -102,7 +121,7 @@ async function createProduct(req, res) {
       quantity === undefined ||
       categoryId === undefined ||
       !isValidImageData(imageData) ||
-      !Number.isFinite(Number(price)) ||
+      !Number.isSafeInteger(Number(price)) ||
       !Number.isFinite(Number(quantity)) ||
       Number(price) < 0 ||
       !Number.isInteger(Number(quantity)) ||
@@ -188,7 +207,7 @@ async function getProductById(req, res) {
 
 async function getProductImage(req, res) {
   try {
-    const product = await productModel.getProductById(req.params.id);
+    const product = await productModel.getProductImageById(req.params.id);
     const match =
       product && isValidImageData(product.imageData)
         ? /^data:image\/(jpeg|png|webp|gif);base64,([A-Za-z0-9+/]+={0,2})$/.exec(
@@ -206,7 +225,8 @@ async function getProductImage(req, res) {
     const [, contentType, encodedImage] = match;
     res.set("Content-Type", `image/${contentType}`);
     res.set("X-Content-Type-Options", "nosniff");
-    res.set("Cache-Control", "no-store");
+    res.set("Cross-Origin-Resource-Policy", "cross-origin");
+    res.set("Cache-Control", "public, max-age=86400, stale-while-revalidate=604800");
     return res.status(200).send(Buffer.from(encodedImage, "base64"));
   } catch (error) {
     console.error("Error fetching product image:", error);
@@ -256,7 +276,7 @@ async function updateProduct(req, res) {
       (imageData !== undefined && !isValidImageData(imageData)) ||
       price === undefined ||
       quantity === undefined ||
-      !Number.isFinite(Number(price)) ||
+      !Number.isSafeInteger(Number(price)) ||
       !Number.isFinite(Number(quantity)) ||
       Number(price) < 0 ||
       !Number.isInteger(Number(quantity)) ||
@@ -324,11 +344,29 @@ async function deleteProduct(req, res) {
 
 async function getManagerProducts(req, res) {
   try {
-    const products = await productModel.getAllProducts();
+    const pagination = parsePagination(req.query);
+
+    if (!pagination) {
+      return res.status(400).json({
+        success: false,
+        message: "Page and limit must be positive integers.",
+      });
+    }
+
+    const [products, totalItems] = await Promise.all([
+      productModel.getAllProducts(pagination),
+      productModel.countProducts(),
+    ]);
 
     return res.status(200).json({
       success: true,
-      count: products.length,
+      count: totalItems,
+      pagination: {
+        page: pagination.page,
+        limit: pagination.limit,
+        totalItems,
+        totalPages: Math.ceil(totalItems / pagination.limit),
+      },
       data: products.map(toApiProduct),
     });
   } catch (error) {

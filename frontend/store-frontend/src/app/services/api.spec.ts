@@ -27,7 +27,11 @@ describe('ApiService', () => {
 
     service.checkHealth().subscribe((result) => (response = result));
 
-    const request = http.expectOne('http://localhost:3000/api/health');
+    const request = http.expectOne(
+      (candidate) =>
+        candidate.url === 'http://localhost:3000/api/health' &&
+        candidate.params.keys().length === 0,
+    );
     expect(request.request.method).toBe('GET');
     request.flush({ success: true, message: 'Store API is healthy' });
 

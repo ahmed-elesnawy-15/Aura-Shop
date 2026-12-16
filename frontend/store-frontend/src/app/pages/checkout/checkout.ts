@@ -4,6 +4,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 
 import { CartService, CartItem } from '../../services/cart';
 import { OrderService, OrderRequest } from '../../services/order';
+import { ProductService } from '../../services/product';
 import { StoreNavbar } from '../../shared/store-navbar';
 import { TranslatePipe } from '../../shared/translate.pipe';
 import { LocalizedCurrencyPipe } from '../../shared/localized-currency.pipe';
@@ -29,10 +30,14 @@ export class Checkout implements OnInit {
   errorMessage = '';
   messageIsWarning = false;
   submitting = false;
+  pricingLoading = false;
+  pricingReady = false;
+  priceChangedMessage = '';
 
   constructor(
     private cartService: CartService,
     private orderService: OrderService,
+    private productService: ProductService,
     private route: ActivatedRoute,
     private cdr: ChangeDetectorRef,
   ) {}
@@ -55,6 +60,8 @@ export class Checkout implements OnInit {
       } else {
         this.errorMessage = 'Could not verify the payment. Please try again.';
       }
+    } else {
+      this.refreshCartPrices();
     }
   }
 
@@ -89,11 +96,97 @@ export class Checkout implements OnInit {
 
   loadCart(): void {
     this.cartItems = this.cartService.getCart();
+    this.totalPrice = 0;
+    this.pricingReady = false;
+  }
 
-    this.totalPrice = this.cartItems.reduce(
-      (total, item) => total + item.product.price * item.quantity,
-      0,
-    );
+  private refreshCartPrices(showPriceWarning = true): void {
+    if (this.cartItems.length === 0) {
+      this.pricingLoading = false;
+      this.pricingReady = false;
+      return;
+    }
+
+    const savedItems = this.cartItems;
+    this.pricingLoading = true;
+    this.pricingReady = false;
+    this.errorMessage = '';
+
+    this.productService.getProducts().subscribe({
+      next: (products) => {
+        const productsById = new Map(products.map((product) => [product.id, product]));
+        const refreshedItems = savedItems.map((item) => {
+          const product = productsById.get(item.product.id);
+          return product ? { ...item, product } : null;
+        });
+
+        if (refreshedItems.some((item) => item === null)) {
+          this.errorMessage =
+            'A cart product is no longer available. Return to your cart and remove it.';
+          this.pricingLoading = false;
+          this.cdr.detectChanges();
+          return;
+        }
+
+        const availableItems = refreshedItems.filter(
+          (item): item is CartItem => item !== null,
+        );
+
+        this.orderService
+          .getQuote({
+            items: availableItems.map((item) => ({
+              productId: item.product.id,
+              quantity: item.quantity,
+            })),
+          })
+          .subscribe({
+            next: (quote) => {
+              const quotedPrices = new Map(
+                quote.data.items.map((item) => [item.productId, item.price]),
+              );
+              const priceChanged = availableItems.some((item) => {
+                const currentPrice = quotedPrices.get(item.product.id);
+                return currentPrice === undefined || item.product.price !== currentPrice;
+              });
+
+              const quotedItems = availableItems.map((item) => ({
+                ...item,
+                product: {
+                  ...item.product,
+                  price: quotedPrices.get(item.product.id) ?? item.product.price,
+                },
+              }));
+
+              if (showPriceWarning && priceChanged) {
+                this.priceChangedMessage =
+                  'A product price changed. Review the updated total before continuing.';
+              }
+
+              this.cartItems = quotedItems;
+              this.cartService.saveCart(quotedItems);
+              this.totalPrice = quote.data.totalPrice;
+              this.pricingLoading = false;
+              this.pricingReady = true;
+              this.cdr.detectChanges();
+            },
+            error: (error) => {
+              console.error('Error refreshing checkout prices:', error);
+              this.errorMessage =
+                error.error?.message ||
+                'Could not refresh prices. Please try again.';
+              this.pricingLoading = false;
+              this.cdr.detectChanges();
+            },
+          });
+      },
+      error: (error) => {
+        console.error('Error refreshing checkout products:', error);
+        this.errorMessage =
+          error.error?.message || 'Could not refresh prices. Please try again.';
+        this.pricingLoading = false;
+        this.cdr.detectChanges();
+      },
+    });
   }
 
   placeOrder(): void {
@@ -105,7 +198,7 @@ export class Checkout implements OnInit {
       return;
     }
 
-    if (this.cartItems.length === 0) {
+    if (this.cartItems.length === 0 || !this.pricingReady) {
       this.errorMessage = 'Your cart is empty.';
       return;
     }
@@ -119,6 +212,7 @@ export class Checkout implements OnInit {
       items: this.cartItems.map((item) => ({
         productId: item.product.id,
         quantity: item.quantity,
+        price: item.product.price,
       })),
     };
 
@@ -145,9 +239,17 @@ export class Checkout implements OnInit {
       error: (error) => {
         console.error('Error starting Stripe Checkout:', error);
 
-        this.errorMessage =
-          error.error?.message || 'Could not start checkout. Please try again.';
         this.submitting = false;
+
+        if (error.status === 409) {
+          this.priceChangedMessage =
+            'A product price changed. Review the updated total before continuing.';
+          this.refreshCartPrices(false);
+        } else {
+          this.errorMessage =
+            error.error?.message || 'Could not start checkout. Please try again.';
+        }
+
         this.cdr.detectChanges();
       },
     });

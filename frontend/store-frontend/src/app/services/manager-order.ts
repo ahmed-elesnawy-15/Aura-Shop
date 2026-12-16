@@ -1,7 +1,8 @@
 
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, map } from 'rxjs';
+import { Observable, forkJoin, map, of, switchMap } from 'rxjs';
+import { environment } from '../../environments/environment';
 
 export interface OrderItem {
   productId: number;
@@ -9,6 +10,12 @@ export interface OrderItem {
   price: number;
   quantity: number;
 }
+
+export type FulfillmentStatus =
+  | 'processing'
+  | 'shipped'
+  | 'delivered'
+  | 'cancelled';
 
 export interface ManagerOrder {
   id: number;
@@ -20,7 +27,7 @@ export interface ManagerOrder {
   managerNotes: string[];
   items: OrderItem[];
   totalPrice: number;
-  status: 'opened' | 'closed';
+  fulfillmentStatus: FulfillmentStatus;
   paymentStatus: 'pending' | 'paid' | 'failed' | 'not_required';
   createdAt: string;
 }
@@ -28,6 +35,9 @@ export interface ManagerOrder {
 interface OrdersResponse {
   success: boolean;
   count: number;
+  pagination?: {
+    totalPages: number;
+  };
   data: ManagerOrder[];
 }
 
@@ -41,23 +51,40 @@ interface OrderResponse {
   providedIn: 'root',
 })
 export class ManagerOrderService {
-  private apiUrl = 'http://localhost:3000/api/orders';
+  private apiUrl = `${environment.apiUrl}/orders`;
 
   constructor(private http: HttpClient) {}
 
   getOrders(): Observable<ManagerOrder[]> {
-    return this.http
-      .get<OrdersResponse>(this.apiUrl)
-      .pipe(map((response) => response.data));
+    return this.getOrdersPage(1).pipe(
+      switchMap((firstPage) => {
+        const totalPages = firstPage.pagination?.totalPages ?? 1;
+        const remainingPages = Array.from(
+          { length: Math.max(totalPages - 1, 0) },
+          (_, index) => this.getOrdersPage(index + 2),
+        );
+
+        if (remainingPages.length === 0) {
+          return of(firstPage.data);
+        }
+
+        return forkJoin(remainingPages).pipe(
+          map((pages) => [
+            ...firstPage.data,
+            ...pages.flatMap((page) => page.data),
+          ]),
+        );
+      }),
+    );
   }
 
-  updateOrderStatus(
+  updateFulfillmentStatus(
     id: number,
-    status: 'opened' | 'closed',
+    fulfillmentStatus: FulfillmentStatus,
   ): Observable<OrderResponse> {
     return this.http.patch<OrderResponse>(
       `${this.apiUrl}/${id}/status`,
-      { status },
+      { fulfillmentStatus },
     );
   }
 
@@ -66,5 +93,11 @@ export class ManagerOrderService {
       `${this.apiUrl}/${id}/notes`,
       { note },
     );
+  }
+
+  private getOrdersPage(page: number): Observable<OrdersResponse> {
+    return this.http.get<OrdersResponse>(this.apiUrl, {
+      params: { page, limit: 100 },
+    });
   }
 }

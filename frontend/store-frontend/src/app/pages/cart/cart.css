@@ -88,6 +88,10 @@
   line-height: 1;
 }
 
+.refresh-message {
+  color: #a7671c;
+}
+
 .empty-cart,
 .cart-summary,
 .cart-item {

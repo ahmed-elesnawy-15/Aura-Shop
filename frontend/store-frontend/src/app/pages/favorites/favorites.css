@@ -94,6 +94,11 @@
   font-size: 1.04rem;
 }
 
+.warning-message {
+  margin-bottom: 20px;
+  color: #a7671c;
+}
+
 .favorites-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));

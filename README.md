@@ -1,7 +1,7 @@
-# 🛍️ Aura Shop — Full-Stack E-Commerce Platform
+# 🛍️ Aura Shop | Full-Stack E-Commerce Platform
 
 <p align="center">
-  A modern full-stack e-commerce application built with the MEAN stack, featuring secure authentication, online payments, and automated email notifications.
+  A modern, full-stack e-commerce platform built with the MEAN stack, featuring secure authentication, online payments, order management, and automated email notifications.
 </p>
 
 <p align="center">
@@ -19,93 +19,157 @@
 
 **Aura Shop** is a full-stack e-commerce application developed as part of the National Telecommunication Institute (NTI) training program.
 
-The project combines an Angular frontend with a Node.js and Express backend, using MongoDB for data persistence.
+Built using the MEAN stack, the platform combines an Angular frontend with a Node.js and Express backend, supported by MongoDB for data persistence.
 
-It integrates JWT-based authentication, Stripe Checkout for online payments, and Nodemailer for email notifications through SMTP.
+It integrates JWT-based authentication, Stripe Checkout for online payment processing, and Nodemailer for transactional email notifications through SMTP.
 
-The application demonstrates practical implementation of full-stack development concepts, RESTful API integration, database management, authentication, and third-party service integration.
+The application also includes order fulfillment management, product and category seeding, secure manager authentication, and a dedicated workflow for handling payments and order statuses.
 
-## ✨ Core Features
+The project demonstrates practical software engineering concepts, including RESTful API development, database management, authentication, payment processing, and third-party service integration.
 
-- **Modern Frontend:** Angular 22 application built with TypeScript and RxJS.
-- **Backend API:** RESTful API developed using Node.js and Express 5.
-- **Database Management:** MongoDB integration using Mongoose.
-- **Authentication:** JWT-based authentication.
-- **Online Payments:** Stripe Checkout integration.
-- **Email Notifications:** Automated email functionality using Nodemailer and SMTP.
-- **Environment Configuration:** Sensitive configuration managed through environment variables.
+## ✨ Key Features
+
+### 🛒 E-Commerce Functionality
+- Product catalog and product details.
+- Shopping and checkout workflow.
+- Product and category data management.
+- Order creation and tracking.
+- Currency formatting and price management.
+
+### 🔐 Authentication & Security
+- JWT-based authentication.
+- Secure manager authentication using bcrypt password hashing.
+- Environment-based configuration for sensitive credentials.
+- Protected backend operations.
+
+### 💳 Payment Processing
+- Stripe Checkout integration.
+- Backend-generated checkout sessions.
+- Stripe webhook integration for payment confirmation.
+- Separate payment and order fulfillment statuses.
+- Integer-based currency storage to avoid floating-point precision issues.
+
+### 📦 Order Management
+- Dedicated manager Orders page.
+- Order fulfillment status management.
+- Supported fulfillment states:
+  - Processing
+  - Shipped
+  - Delivered
+  - Cancelled
+- Payment status managed independently from fulfillment status.
+
+### 📧 Email Notifications
+- Automated order-confirmation emails.
+- Nodemailer SMTP integration.
+- Mailpit integration for local email testing.
+- Configurable SMTP settings for production environments.
+
+### 🌍 Additional Capabilities
+- Angular development and production environments.
+- Arabic right-to-left (RTL) interface support.
+- MongoDB data seeding.
+- Database migration utilities.
+
+---
 
 ## 🛠️ Technology Stack
 
 ### Frontend
+
 | Technology | Purpose |
 |---|---|
 | Angular 22 | Frontend framework |
 | TypeScript | Application development |
 | RxJS | Reactive programming |
-| HTML5 / CSS3 | Structure and styling |
+| HTML5 | Page structure |
+| CSS3 | Styling and responsive interfaces |
 
 ### Backend
+
 | Technology | Purpose |
 |---|---|
 | Node.js | JavaScript runtime |
 | Express 5 | Backend framework |
 | Mongoose | MongoDB object modeling |
 | JWT | Authentication |
+| bcrypt | Password hashing |
 | Stripe | Payment processing |
-| Nodemailer | Email notifications |
+| Nodemailer | Email delivery |
 
 ### Database & External Services
-- MongoDB
-- Stripe Checkout
-- SMTP Email Service
 
-## 🏗️ Project Architecture
+| Technology | Purpose |
+|---|---|
+| MongoDB | Database |
+| Stripe Checkout | Online payment processing |
+| Stripe Webhooks | Payment event handling |
+| Mailpit | Local SMTP testing |
+| SMTP | Email communication |
 
-The application follows a client-server architecture.
+---
+
+## 🏗️ System Architecture
+
+Aura Shop follows a client-server architecture in which the Angular frontend communicates with the Express REST API.
+
+The backend handles authentication, business logic, database operations, payment processing, and email notifications.
+
+### Project Structure
 
 ```text
 Aura-Shop/
 │
 ├── backend/
-│   ├── Express API
-│   ├── Routes
-│   ├── Controllers
-│   ├── Models
-│   ├── Middleware
-│   ├── Configuration
+│   ├── Routes/
+│   ├── Controllers/
+│   ├── Models/
+│   ├── Middleware/
+│   ├── Configuration/
+│   ├── generatePasswordHash.js
+│   ├── .env.example
 │   └── package.json
 │
 ├── frontend/
 │   └── store-frontend/
-│       ├── Angular Application
-│       ├── Components
-│       ├── Services
-│       ├── Environments
+│       ├── src/
+│       │   ├── app/
+│       │   └── environments/
+│       ├── public/
 │       └── package.json
 │
 ├── .gitignore
 └── README.md
 ```
 
-*The structure above provides a high-level overview of the project.*
+*This is a simplified representation of the project structure.*
 
-### Application Workflow
+### Application Architecture
 
 ```text
-       Customer
-           |
-           v
-    Angular Frontend
-           |
-           v
-      Express API
-           |
-     +-----+------+
-     |     |      |
-     v     v      v
-  MongoDB Stripe SMTP
+                  CUSTOMER
+                     |
+                     v
+              ANGULAR FRONTEND
+                     |
+                     | HTTP Requests
+                     v
+                EXPRESS API
+                     |
+          +----------+----------+
+          |          |          |
+          v          v          v
+       MongoDB     Stripe     Nodemailer
+                    |            |
+                    v            v
+              Stripe Webhook   SMTP Server
+                                 |
+                                 v
+                               Mailpit
+                           (Local Testing)
 ```
+
+---
 
 ## ⚙️ Getting Started
 
@@ -115,11 +179,12 @@ Follow these instructions to run Aura Shop locally.
 
 Make sure you have installed:
 
-- Node.js and npm
-- MongoDB or a MongoDB Atlas account
-- Git
-- A Stripe account for test payments
-- SMTP credentials for email functionality
+- Node.js and npm.
+- MongoDB or a MongoDB Atlas account.
+- Git.
+- A Stripe account with test API keys.
+- Mailpit for local email testing.
+- An SMTP provider for production email delivery.
 
 ### 1. Clone the Repository
 
@@ -133,30 +198,114 @@ Navigate to the project directory:
 cd Aura-Shop
 ```
 
-### 2. Backend Setup
+### 2. Backend Installation
 
-Navigate to the backend directory:
+Open your first terminal:
 
 ```bash
 cd backend
 ```
 
-Create your local environment file:
+Install dependencies:
 
-**Windows PowerShell:**
+```bash
+npm ci
+```
+
+### 3. Configure Environment Variables
+
+Create your local environment file.
+
+In Windows PowerShell:
+
 ```powershell
 Copy-Item .env.example .env
 ```
 
-Install dependencies:
+Open `backend/.env` and configure the required variables.
+
+### 4. Configure Manager Authentication
+
+Generate a bcrypt password hash:
 
 ```bash
-npm install
+node generatePasswordHash.js
 ```
 
-Configure the required environment variables inside `backend/.env`.
+Enter a password containing at least 12 characters.
 
-Start the backend:
+Copy the generated hash into your `.env` file:
+
+```env
+MANAGER_EMAIL=your-manager-email@example.com
+MANAGER_PASSWORD_HASH=your-generated-bcrypt-hash
+JWT_SECRET=your-long-random-secret
+```
+
+Replace the example values with your actual configuration.
+
+### 5. Configure Database and External Services
+
+Configure the following:
+
+- MongoDB connection string.
+- Stripe test secret key.
+- Stripe webhook secret.
+- Frontend application URL.
+- SMTP configuration.
+
+For local development, the example configuration uses local MongoDB and Mailpit.
+
+Mailpit SMTP configuration:
+
+```text
+SMTP Host: 127.0.0.1
+SMTP Port: 1025
+SMTP Authentication: Disabled
+Web Interface: http://localhost:8025
+```
+
+Start Mailpit before testing email notifications.
+
+Open its web interface to inspect captured emails.
+
+### 6. Database Migration (Existing Databases Only)
+
+Aura Shop stores product prices, order item prices, and order totals as integer USD cents.
+
+If you have an existing database containing records from an older version that stored prices in dollars, back up the database first.
+
+Then run the migration once:
+
+```bash
+npm run migrate:money-to-cents
+```
+
+**Important:**
+- Only run this migration against an existing database containing the old dollar-based records.
+- Do not run it against a fresh database.
+- Do not execute it more than once.
+- It is not automatically executed by `npm start`.
+
+### 7. Seed Sample Data
+
+To populate the database with sample categories and products:
+
+```bash
+npm run seed
+```
+
+The seed command is safe to rerun. It adds missing sample categories and products without replacing existing products.
+
+Sample product images use the following asset:
+
+```text
+frontend/store-frontend/public/home-editorial.jpg
+```
+
+### 8. Start the Backend Server
+
+Once configuration and database setup are complete:
 
 ```bash
 npm start
@@ -168,9 +317,9 @@ The backend API runs at:
 http://localhost:3000
 ```
 
-### 3. Frontend Setup
+### 9. Frontend Installation
 
-Open another terminal and navigate to the Angular application:
+Open a second terminal from the repository root:
 
 ```bash
 cd frontend/store-frontend
@@ -179,7 +328,7 @@ cd frontend/store-frontend
 Install dependencies:
 
 ```bash
-npm install
+npm ci
 ```
 
 Start the Angular development server:
@@ -188,25 +337,19 @@ Start the Angular development server:
 npm start
 ```
 
-The frontend runs at:
+Open the application:
 
 ```text
 http://localhost:4200
 ```
 
-Open the application in your browser:
-
-```text
-http://localhost:4200
-```
+---
 
 ## 🔐 Environment Configuration
 
-The backend requires environment variables to configure database access, authentication, payments, and email services.
+The backend uses environment variables to manage database access, authentication, payments, and email services.
 
-Create a `.env` file inside the backend directory using `.env.example` as a template.
-
-Important configuration variables include:
+The following table describes the important configuration variables.
 
 | Variable | Description |
 |---|---|
@@ -214,47 +357,129 @@ Important configuration variables include:
 | `MONGODB_URI` | MongoDB connection string |
 | `JWT_SECRET` | JWT signing secret |
 | `MANAGER_EMAIL` | Manager account email |
-| `MANAGER_PASSWORD_HASH` | Manager password hash |
+| `MANAGER_PASSWORD_HASH` | Manager bcrypt password hash |
 | `STRIPE_SECRET_KEY` | Stripe secret API key |
 | `STRIPE_WEBHOOK_SECRET` | Stripe webhook signing secret |
 | `FRONTEND_URL` | Frontend application URL |
-| SMTP variables | Email service configuration |
+| `SMTP_HOST` | SMTP server hostname |
+| `SMTP_PORT` | SMTP server port |
+| `SMTP_SECURE` | SMTP secure connection setting |
+| `SMTP_FROM` | Sender email address |
+| `SMTP_USER` | Optional SMTP username |
+| `SMTP_PASS` | Optional SMTP password |
 
-Refer to [`backend/.env.example`](backend/.env.example) for the actual variable names and configuration structure.
+Refer to [`backend/.env.example`](backend/.env.example) for the actual configuration structure and default values.
 
-**Security Notice:** Never commit your `.env` file or expose secret keys, database credentials, JWT secrets, or SMTP passwords.
+### Email Configuration
 
-## 💳 Payment Integration
+Nodemailer acts as the SMTP client used by the backend.
 
-Aura Shop integrates Stripe Checkout to handle online payment processing.
+Mailpit is used as a local SMTP server to capture and inspect outgoing messages during development.
 
-The payment integration uses Stripe's test environment during development.
+For production, configure a real SMTP provider.
 
-Payment workflow:
+---
 
-1. Customer initiates checkout.
-2. Backend creates a Stripe Checkout Session.
-3. Customer is redirected to Stripe Checkout.
-4. Stripe processes the test payment.
-5. Backend handles payment confirmation through the configured webhook.
+## 💵 Price Storage & Currency Handling
 
-Webhook endpoint:
+Aura Shop uses integer-based currency storage.
+
+Product prices, order item prices, and order totals are stored and transmitted by the API as integer USD cents.
+
+For example:
+
+| Display Price | Stored Value |
+|---|---:|
+| $10.00 | 1000 |
+| $25.50 | 2550 |
+| $99.99 | 9999 |
+
+The storefront and manager interface format these values for display, while manager price inputs remain in dollars.
+
+This approach avoids floating-point precision problems when handling financial calculations.
+
+---
+
+## 💳 Stripe Payment Integration
+
+Aura Shop integrates Stripe Checkout to handle online payments.
+
+### Payment Workflow
+
+1. Customer initiates the checkout process.
+2. Angular sends the checkout request to the backend.
+3. Express creates a Stripe Checkout Session.
+4. Customer is redirected to Stripe Checkout.
+5. Stripe processes the payment.
+6. Stripe sends payment events to the backend webhook.
+7. Backend processes the event and updates the corresponding payment status.
+
+### Stripe Webhook Endpoint
 
 ```text
 /api/orders/stripe-webhook
 ```
 
-The complete URL depends on your deployed backend domain.
+For local development, Stripe CLI can forward webhook events to:
 
-## 📧 Email Integration
+```text
+http://localhost:3000/api/orders/stripe-webhook
+```
 
-The application uses Nodemailer with SMTP to support email notifications.
+Use the webhook signing secret generated by Stripe CLI in your local environment.
 
-SMTP configuration is managed through backend environment variables.
+For deployment, register the corresponding production webhook URL in your Stripe dashboard.
 
-This allows the backend to communicate with an external email service without exposing email credentials in the frontend.
+### Payment & Fulfillment Status
 
-## 🧪 Testing
+The application maintains payment status separately from order fulfillment status.
+
+The manager Orders page supports the following fulfillment states:
+
+| Status | Description |
+|---|---|
+| Processing | Order is being prepared |
+| Shipped | Order has been shipped |
+| Delivered | Order has been delivered |
+| Cancelled | Order has been cancelled |
+
+New orders start with the `Processing` fulfillment status.
+
+Important behavior:
+
+- Stripe controls payment status through payment events.
+- Managers control fulfillment status.
+- Updating fulfillment status does not automatically modify payment status.
+- Marking an order as cancelled does not automatically issue a Stripe refund.
+- Existing orders without a fulfillment status are displayed as `Processing`.
+
+---
+
+## 📧 Email Notification System
+
+The backend uses Nodemailer to send order-confirmation emails through SMTP.
+
+### Local Development
+
+Mailpit captures outgoing messages without delivering them to real recipients.
+
+Configuration:
+
+```text
+SMTP Host: 127.0.0.1
+SMTP Port: 1025
+Web Interface: http://localhost:8025
+```
+
+### Production
+
+For deployment, configure an external SMTP provider using the backend environment variables.
+
+Email credentials must remain on the backend and must never be exposed in Angular.
+
+---
+
+## 🧪 Testing & Build
 
 ### Backend Tests
 
@@ -270,62 +495,123 @@ cd frontend/store-frontend
 npm test -- --watch=false
 ```
 
-### Production Build
-
-To generate an Angular production build:
+### Angular Production Build
 
 ```bash
 cd frontend/store-frontend
 npm run build
 ```
 
+The production build uses:
+
+```text
+src/environments/environment.ts
+```
+
+The development server uses:
+
+```text
+src/environments/environment.development.ts
+```
+
+Configure the production `apiUrl` to point to the deployed backend API.
+
+---
+
+## 📸 Screenshots
+
+Application screenshots will be added here to demonstrate the main interfaces and functionality.
+
+Suggested screenshots:
+
+| Screenshot | Description |
+|---|---|
+| Home Page | Storefront and product catalog |
+| Product Details | Individual product information |
+| Shopping Cart | Selected products and subtotal |
+| Checkout | Order summary before Stripe redirection |
+| Manager Orders | Order management dashboard |
+| Arabic Interface | Arabic language and RTL layout |
+
+Recommended screenshot locations:
+
+```text
+docs/
+└── screenshots/
+    ├── home.png
+    ├── product-details.png
+    ├── cart.png
+    ├── checkout.png
+    ├── manager-orders.png
+    └── arabic-rtl.png
+```
+
+Use fictional customer information in screenshots. Never expose real credentials, personal customer information, or payment details.
+
+---
+
 ## 🚀 Deployment
 
-The application is designed to be deployed using separate hosting services for the frontend, backend, and database.
+The application is designed to use separate hosting services for the frontend, backend, and database.
 
-| Component | Deployment Platform |
+| Component | Suggested Platform |
 |---|---|
-| Angular Frontend | Vercel |
-| Node.js Backend | Render |
-| MongoDB Database | MongoDB Atlas |
+| Frontend | Vercel |
+| Backend | Render |
+| Database | MongoDB Atlas |
 | Payment Processing | Stripe |
-| Email Service | SMTP Provider |
+| Email Delivery | SMTP Provider |
 
-### Deployment Requirements
+### Production Configuration Checklist
 
-Before deployment:
+Before deploying:
 
-1. Replace hardcoded localhost API URLs with environment-specific API configuration.
-2. Configure the production MongoDB connection string.
-3. Set the required environment variables in the backend hosting platform.
-4. Configure CORS to allow the deployed frontend domain.
-5. Configure Stripe production or test credentials as appropriate.
-6. Register the deployed Stripe webhook endpoint.
-7. Update frontend success and cancellation URLs where required.
-8. Test authentication, payments, database operations, and email functionality.
+- Configure MongoDB Atlas and its connection string.
+- Set backend environment variables through the hosting provider.
+- Configure the Angular production API URL.
+- Set `FRONTEND_URL` to the deployed frontend origin.
+- Configure CORS for the production frontend domain.
+- Configure Stripe test or live credentials as appropriate.
+- Register the production Stripe webhook endpoint.
+- Configure a production SMTP provider.
+- Verify authentication, checkout, order management, and email functionality.
 
 **Live Demo:** Coming Soon.
 
+---
+
 ## 🔒 Security Practices
 
-- Environment variables are used for sensitive configuration.
+Aura Shop follows several security practices:
+
+- Sensitive configuration is managed through environment variables.
 - JWT is used for authentication.
-- Stripe secret credentials remain on the backend.
-- Database credentials must never be exposed publicly.
-- SMTP credentials are stored outside the frontend.
+- Manager passwords are stored using bcrypt hashing.
+- Stripe secret keys remain on the backend.
+- MongoDB credentials are never exposed in frontend code.
+- SMTP credentials are stored outside the Angular application.
 - `.gitignore` excludes environment files and generated dependencies.
 
-## 🎯 Project Goals
+**Never commit `.env` files, API secrets, database passwords, or SMTP credentials to GitHub.**
 
-This project focuses on applying practical full-stack development skills through the implementation of:
+---
 
-- Modern frontend development with Angular.
-- RESTful API development with Express.
-- Database integration with MongoDB.
-- Authentication and authorization concepts.
-- Third-party payment integration.
-- Backend email services.
-- Application configuration and deployment.
+## 🎯 Project Objectives
+
+This project demonstrates practical experience in:
+
+- Full-stack application development.
+- Angular frontend architecture.
+- RESTful API development.
+- MongoDB database integration.
+- Authentication and password security.
+- Online payment processing.
+- Webhook-based payment event handling.
+- Order fulfillment management.
+- SMTP email integration.
+- Application configuration and deployment preparation.
+
+---
 
 ## 👨‍💻 Author
 
@@ -334,12 +620,12 @@ This project focuses on applying practical full-stack development skills through
 Full-Stack Web Developer | MEAN Stack Developer
 
 - GitHub: [@ahmed-elesnawy-15](https://github.com/ahmed-elesnawy-15)
-- Project Repository: [Aura-Shop](https://github.com/ahmed-elesnawy-15/Aura-Shop)
+- Project Repository: [Aura Shop](https://github.com/ahmed-elesnawy-15/Aura-Shop)
 
 ---
 
 <p align="center">
-  Developed as part of the <strong>NTI Training Program</strong>.
+  Developed as part of the <strong>National Telecommunication Institute (NTI) Training Program</strong>.
 </p>
 
 <p align="center">

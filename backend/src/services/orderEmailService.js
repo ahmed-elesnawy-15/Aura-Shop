@@ -16,6 +16,10 @@ const transporter = nodemailer.createTransport({
   ...(smtpAuth ? { auth: smtpAuth } : {}),
 });
 
+function formatUsd(cents) {
+  return (cents / 100).toFixed(2);
+}
+
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, (character) => {
     const entities = {
@@ -34,7 +38,7 @@ async function sendOrderConfirmation(order) {
   const itemsText = order.items
     .map(
       (item) =>
-        `${item.name} x ${item.quantity} - $${(item.price * item.quantity).toFixed(2)}`,
+        `${item.name} x ${item.quantity} - $${formatUsd(item.price * item.quantity)}`,
     )
     .join("\n");
   const itemsHtml = order.items
@@ -43,7 +47,7 @@ async function sendOrderConfirmation(order) {
         `<tr>
           <td style="padding:14px 12px;border-bottom:1px solid #e5e7eb;color:#1f2937;font-size:14px;">${escapeHtml(item.name)}</td>
           <td style="padding:14px 12px;border-bottom:1px solid #e5e7eb;color:#4b5563;font-size:14px;text-align:center;">${item.quantity}</td>
-          <td style="padding:14px 12px;border-bottom:1px solid #e5e7eb;color:#1f2937;font-size:14px;text-align:right;white-space:nowrap;">$${(item.price * item.quantity).toFixed(2)}</td>
+          <td style="padding:14px 12px;border-bottom:1px solid #e5e7eb;color:#1f2937;font-size:14px;text-align:right;white-space:nowrap;">$${formatUsd(item.price * item.quantity)}</td>
         </tr>`,
     )
     .join("");
@@ -60,7 +64,7 @@ async function sendOrderConfirmation(order) {
       "Order details:",
       itemsText,
       "",
-      `Total: $${Number(order.totalPrice).toFixed(2)}`,
+      `Total: $${formatUsd(Number(order.totalPrice))}`,
       `Phone: ${order.phone}`,
       `Delivery address: ${order.address}`,
       ...(order.notes ? [`Customer notes: ${order.notes}`] : []),
@@ -117,7 +121,7 @@ async function sendOrderConfirmation(order) {
                       <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#eff6ff;border-radius:8px;">
                         <tr>
                           <td style="padding:16px;color:#1e3a8a;font-size:16px;font-weight:bold;">Order total</td>
-                          <td align="right" style="padding:16px;color:#1d4ed8;font-size:20px;font-weight:bold;white-space:nowrap;">$${Number(order.totalPrice).toFixed(2)}</td>
+                          <td align="right" style="padding:16px;color:#1d4ed8;font-size:20px;font-weight:bold;white-space:nowrap;">$${formatUsd(Number(order.totalPrice))}</td>
                         </tr>
                       </table>
                     </td>

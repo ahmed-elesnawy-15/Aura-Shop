@@ -12,9 +12,13 @@ export class LocalizedCurrencyPipe implements PipeTransform {
 
   constructor(private languageService: LanguageService) {}
 
-  transform(value: number | null | undefined): string | null {
+  transform(valueInCents: number | null | undefined): string | null {
+    if (valueInCents === null || valueInCents === undefined) {
+      return null;
+    }
+
     return this.currencyPipe.transform(
-      value,
+      valueInCents / 100,
       'USD',
       'symbol',
       '1.2-2',

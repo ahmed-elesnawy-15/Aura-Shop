@@ -1,7 +1,8 @@
 
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, map } from 'rxjs';
+import { Observable, forkJoin, map, of, switchMap } from 'rxjs';
+import { environment } from '../../environments/environment';
 
 export interface Product {
   id: number;
@@ -12,7 +13,11 @@ export interface Product {
   imageUrl: string;
 }
 
-const PRODUCTS_API_URL = 'http://localhost:3000/api/products';
+const API_BASE_URL = environment.apiUrl.replace(/\/$/, '');
+const PRODUCTS_API_URL = `${API_BASE_URL}/products`;
+const API_ORIGIN = /^https?:\/\//i.test(environment.apiUrl)
+  ? new URL(environment.apiUrl).origin
+  : '';
 
 export function normalizeProductImageUrl<T extends Product>(product: T): T {
   const imageUrl = product.imageUrl;
@@ -20,18 +25,17 @@ export function normalizeProductImageUrl<T extends Product>(product: T): T {
     return product;
   }
 
-  const apiOrigin = new URL(PRODUCTS_API_URL).origin;
   if (/^\/?products\/[^/\\]+$/i.test(imageUrl)) {
     return {
       ...product,
-      imageUrl: `${apiOrigin}/api/products/${product.id}/image`,
+      imageUrl: `${PRODUCTS_API_URL}/${product.id}/image`,
     };
   }
 
   if (imageUrl.startsWith('/api/products/')) {
     return {
       ...product,
-      imageUrl: `${apiOrigin}${imageUrl}`,
+      imageUrl: `${API_ORIGIN}${imageUrl}`,
     };
   }
 
@@ -54,12 +58,18 @@ export interface ProductInput {
 interface ProductsResponse {
   success: boolean;
   count: number;
+  pagination?: {
+    totalPages: number;
+  };
   data: Product[];
 }
 
 interface ManagerProductsResponse {
   success: boolean;
   count: number;
+  pagination?: {
+    totalPages: number;
+  };
   data: ManagerProduct[];
 }
 
@@ -72,13 +82,27 @@ export class ProductService {
   constructor(private http: HttpClient) {}
 
   getProducts(): Observable<Product[]> {
-    return this.http
-      .get<ProductsResponse>(this.apiUrl)
-      .pipe(
-        map((response) =>
-          response.data.map((product) => this.withImageUrl(product)),
-        ),
-      );
+    return this.getProductsPage(1).pipe(
+      switchMap((firstPage) => {
+        const totalPages = firstPage.pagination?.totalPages ?? 1;
+        const remainingPages = Array.from(
+          { length: Math.max(totalPages - 1, 0) },
+          (_, index) => this.getProductsPage(index + 2),
+        );
+
+        if (remainingPages.length === 0) {
+          return of(firstPage.data);
+        }
+
+        return forkJoin(remainingPages).pipe(
+          map((pages) => [
+            ...firstPage.data,
+            ...pages.flatMap((page) => page.data),
+          ]),
+        );
+      }),
+      map((products) => products.map((product) => this.withImageUrl(product))),
+    );
   }
 
   getProductById(id: number): Observable<Product> {
@@ -90,13 +114,27 @@ export class ProductService {
   }
 
   getManagerProducts(): Observable<ManagerProduct[]> {
-    return this.http
-      .get<ManagerProductsResponse>(`${this.apiUrl}/manager/all`)
-      .pipe(
-        map((response) =>
-          response.data.map((product) => this.withImageUrl(product)),
-        ),
-      );
+    return this.getManagerProductsPage(1).pipe(
+      switchMap((firstPage) => {
+        const totalPages = firstPage.pagination?.totalPages ?? 1;
+        const remainingPages = Array.from(
+          { length: Math.max(totalPages - 1, 0) },
+          (_, index) => this.getManagerProductsPage(index + 2),
+        );
+
+        if (remainingPages.length === 0) {
+          return of(firstPage.data);
+        }
+
+        return forkJoin(remainingPages).pipe(
+          map((pages) => [
+            ...firstPage.data,
+            ...pages.flatMap((page) => page.data),
+          ]),
+        );
+      }),
+      map((products) => products.map((product) => this.withImageUrl(product))),
+    );
   }
 
   createProduct(product: ProductInput): Observable<{
@@ -152,5 +190,20 @@ export class ProductService {
 
   private withImageUrl<T extends Product>(product: T): T {
     return normalizeProductImageUrl(product);
+  }
+
+  private getProductsPage(page: number): Observable<ProductsResponse> {
+    return this.http.get<ProductsResponse>(this.apiUrl, {
+      params: { page, limit: 100 },
+    });
+  }
+
+  private getManagerProductsPage(
+    page: number,
+  ): Observable<ManagerProductsResponse> {
+    return this.http.get<ManagerProductsResponse>(
+      `${this.apiUrl}/manager/all`,
+      { params: { page, limit: 100 } },
+    );
   }
 }

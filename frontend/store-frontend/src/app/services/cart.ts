@@ -11,6 +11,7 @@ export interface CartItem {
 })
 export class CartService {
   private storageKey = 'store-cart';
+  private moneyVersionKey = 'store-cart-money-version';
   readonly count = signal(0);
 
   constructor() {
@@ -31,10 +32,23 @@ export class CartService {
         return [];
       }
 
-      return (parsed as CartItem[]).map((item) => ({
+      const needsMoneyConversion =
+        localStorage.getItem(this.moneyVersionKey) !== 'cents-v1';
+      const cart = (parsed as CartItem[]).map((item) => ({
         ...item,
-        product: normalizeProductImageUrl(item.product),
+        product: normalizeProductImageUrl({
+          ...item.product,
+          price: needsMoneyConversion
+            ? Math.round(item.product.price * 100)
+            : item.product.price,
+        }),
       }));
+
+      if (needsMoneyConversion) {
+        this.saveCart(cart);
+      }
+
+      return cart;
     } catch {
       return [];
     }
@@ -59,6 +73,7 @@ export class CartService {
 
   saveCart(cart: CartItem[]): void {
     localStorage.setItem(this.storageKey, JSON.stringify(cart));
+    localStorage.setItem(this.moneyVersionKey, 'cents-v1');
     this.count.set(cart.reduce((total, item) => total + item.quantity, 0));
   }
 

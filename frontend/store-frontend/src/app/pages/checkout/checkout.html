@@ -12,6 +12,16 @@
   <section class="checkout-card order-summary">
     <h2>{{ 'Order Summary' | translate }}</h2>
 
+    @if (pricingLoading) {
+      <p role="status">{{ 'Checking current prices...' | translate }}</p>
+    }
+
+    @if (priceChangedMessage) {
+      <p class="warning-message" role="status">
+        {{ priceChangedMessage | translate }}
+      </p>
+    }
+
     @if (cartItems.length === 0) {
       <p>{{ 'Your cart is empty.' | translate }}</p>
       <a routerLink="/cart">{{ 'Return to Cart' | translate }}</a>
@@ -103,9 +113,9 @@
 
       <button
         type="submit"
-        [disabled]="checkoutForm.invalid || cartItems.length === 0 || submitting"
+        [disabled]="checkoutForm.invalid || cartItems.length === 0 || submitting || pricingLoading || !pricingReady"
       >
-        {{ (submitting ? 'Redirecting to Stripe...' : 'Continue to Payment') | translate }}
+        {{ (pricingLoading ? 'Checking current prices...' : submitting ? 'Redirecting to Stripe...' : 'Continue to Payment') | translate }}
       </button>
 
       @if (message) {

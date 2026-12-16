@@ -2,6 +2,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { environment } from '../../environments/environment';
 
 export interface OrderRequest {
   customerName: string;
@@ -12,7 +13,26 @@ export interface OrderRequest {
   items: {
     productId: number;
     quantity: number;
+    price: number;
   }[];
+}
+
+export interface OrderQuoteRequest {
+  items: {
+    productId: number;
+    quantity: number;
+  }[];
+}
+
+export interface OrderQuoteResponse {
+  success: boolean;
+  data: {
+    items: {
+      productId: number;
+      price: number;
+    }[];
+    totalPrice: number;
+  };
 }
 
 export interface OrderResponse {
@@ -33,9 +53,13 @@ export interface PaymentStatusResponse {
   providedIn: 'root',
 })
 export class OrderService {
-  private apiUrl = 'http://localhost:3000/api/orders';
+  private apiUrl = `${environment.apiUrl}/orders`;
 
   constructor(private http: HttpClient) {}
+
+  getQuote(quote: OrderQuoteRequest): Observable<OrderQuoteResponse> {
+    return this.http.post<OrderQuoteResponse>(`${this.apiUrl}/quote`, quote);
+  }
 
   createOrder(order: OrderRequest): Observable<OrderResponse> {
     return this.http.post<OrderResponse>(this.apiUrl, order);

@@ -7,7 +7,6 @@ import { Checkout } from './pages/checkout/checkout';
 import { ManagerDashboard } from './pages/manager-dashboard/manager-dashboard';
 import { ManagerProducts } from './pages/manager-products/manager-products';
 import { ManagerCategories } from './pages/manager-categories/manager-categories';
-import { ManagerOrdersPage } from './pages/manager-orders/manager-orders';
 import { ManagerLogin } from './pages/manager-login/manager-login';
 import { authGuard } from './guards/auth-guard';
 
@@ -25,7 +24,7 @@ export const routes: Routes = [
 
   { path: 'manager/categories', component: ManagerCategories, canActivate: [authGuard] },
 
-  { path: 'manager/orders', component: ManagerOrdersPage, canActivate: [authGuard] },
+  { path: 'manager/orders', redirectTo: '/manager', pathMatch: 'full' },
 
   { path: '**', redirectTo: '' },
 ];

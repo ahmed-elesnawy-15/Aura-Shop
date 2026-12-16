@@ -6,7 +6,7 @@ describe('normalizeProductImageUrl', () => {
       id: 7,
       name: 'Watch',
       description: 'A watch',
-      price: 20,
+      price: 2000,
       categoryId: 1,
       imageUrl: '/products/watch.jpg',
     });
@@ -23,7 +23,7 @@ describe('normalizeProductImageUrl', () => {
       id: 7,
       name: 'Watch',
       description: 'A watch',
-      price: 20,
+      price: 2000,
       categoryId: 1,
       imageUrl,
     });

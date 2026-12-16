@@ -5,7 +5,12 @@ const orderItemSchema = new mongoose.Schema(
   {
     productId: { type: Number, required: true },
     name: { type: String, required: true },
-    price: { type: Number, required: true, min: 0 },
+    price: {
+      type: Number,
+      required: true,
+      min: 0,
+      validate: Number.isInteger,
+    },
     quantity: { type: Number, required: true, min: 1, validate: Number.isInteger },
   },
   { _id: false },
@@ -21,12 +26,28 @@ const orderSchema = new mongoose.Schema(
     notes: { type: String, default: "" },
     managerNotes: { type: [String], default: [] },
     items: { type: [orderItemSchema], required: true },
-    totalPrice: { type: Number, required: true, min: 0 },
+    totalPrice: {
+      type: Number,
+      required: true,
+      min: 0,
+      validate: Number.isInteger,
+    },
+    moneyMigrationVersion: { type: String, select: false },
     status: { type: String, enum: ["opened", "closed"], default: "opened" },
+    fulfillmentStatus: {
+      type: String,
+      enum: ["processing", "shipped", "delivered", "cancelled"],
+      default: "processing",
+    },
     paymentStatus: {
       type: String,
       enum: ["pending", "paid", "failed", "not_required"],
       default: "not_required",
+    },
+    inventoryDeductionStatus: {
+      type: String,
+      enum: ["pending", "processing", "deducted"],
+      default: "pending",
     },
     stripeSessionId: { type: String, default: undefined, sparse: true, unique: true },
     stripePaymentIntentId: { type: String, default: null },
@@ -47,6 +68,7 @@ function normalizeOrder(order) {
   const { _id, ...data } = order;
   return {
     ...data,
+    fulfillmentStatus: data.fulfillmentStatus || "processing",
     paymentStatus: data.paymentStatus || "not_required",
     managerNotes: Array.isArray(data.managerNotes)
       ? data.managerNotes
@@ -56,9 +78,21 @@ function normalizeOrder(order) {
   };
 }
 
-async function getAllOrders() {
-  const orders = await Order.find().sort({ id: 1 }).lean();
+async function getAllOrders(pagination = {}) {
+  let query = Order.find().sort({ id: 1 });
+  if (pagination.skip !== undefined) {
+    query = query.skip(pagination.skip);
+  }
+  if (pagination.limit !== undefined) {
+    query = query.limit(pagination.limit);
+  }
+
+  const orders = await query.lean();
   return orders.map(normalizeOrder);
+}
+
+async function countOrders() {
+  return Order.countDocuments();
 }
 
 async function createOrder(orderData) {
@@ -68,6 +102,7 @@ async function createOrder(orderData) {
     notes: orderData.notes || "",
     managerNotes: [],
     status: "opened",
+    fulfillmentStatus: "processing",
     paymentStatus: "pending",
     confirmationEmailStatus: "not_sent",
     createdAt: new Date().toISOString(),
@@ -92,14 +127,47 @@ async function getOrderByStripeSessionId(stripeSessionId) {
   );
 }
 
+async function claimInventoryDeduction(stripeSessionId) {
+  return normalizeOrderIfPresent(
+    await Order.findOneAndUpdate(
+      {
+        stripeSessionId,
+        paymentStatus: { $in: ["pending", "failed"] },
+        $or: [
+          { inventoryDeductionStatus: "pending" },
+          { inventoryDeductionStatus: { $exists: false } },
+        ],
+      },
+      { $set: { inventoryDeductionStatus: "processing" } },
+      { returnDocument: "after", runValidators: true },
+    ).lean(),
+  );
+}
+
+async function releaseInventoryDeduction(stripeSessionId) {
+  await Order.updateOne(
+    {
+      stripeSessionId,
+      paymentStatus: { $in: ["pending", "failed"] },
+      inventoryDeductionStatus: "processing",
+    },
+    { $set: { inventoryDeductionStatus: "pending" } },
+  );
+}
+
 async function markOrderPaid(stripeSessionId, stripePaymentIntentId) {
   return normalizeOrderIfPresent(
     await Order.findOneAndUpdate(
-      { stripeSessionId, paymentStatus: { $in: ["pending", "failed"] } },
+      {
+        stripeSessionId,
+        paymentStatus: { $in: ["pending", "failed"] },
+        inventoryDeductionStatus: "processing",
+      },
       {
         $set: {
           paymentStatus: "paid",
           stripePaymentIntentId: stripePaymentIntentId || null,
+          inventoryDeductionStatus: "deducted",
         },
       },
       { returnDocument: "after", runValidators: true },
@@ -168,11 +236,11 @@ async function releaseConfirmationEmail(id) {
   );
 }
 
-async function updateOrderStatus(id, status) {
+async function updateOrderFulfillmentStatus(id, fulfillmentStatus) {
   return normalizeOrderIfPresent(
     await Order.findOneAndUpdate(
       { id: Number(id) },
-      { $set: { status } },
+      { $set: { fulfillmentStatus } },
       { returnDocument: "after", runValidators: true },
     ).lean(),
   );
@@ -195,15 +263,18 @@ function normalizeOrderIfPresent(order) {
 module.exports = {
   Order,
   getAllOrders,
+  countOrders,
   createOrder,
   setStripeSessionId,
   getOrderByStripeSessionId,
+  claimInventoryDeduction,
+  releaseInventoryDeduction,
   markOrderPaid,
   markOrderPaymentFailed,
   deletePendingOrder,
   claimConfirmationEmail,
   markConfirmationEmailSent,
   releaseConfirmationEmail,
-  updateOrderStatus,
+  updateOrderFulfillmentStatus,
   addManagerNote,
 };

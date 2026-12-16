@@ -3,6 +3,22 @@
 <main class="cart-page">
   <h1>{{ 'Your Shopping Cart' | translate }}</h1>
 
+  @if (pricesChanged) {
+    <p class="refresh-message" role="status">
+      {{ 'Cart prices were updated from the current product catalog.' | translate }}
+    </p>
+  }
+
+  @if (unavailableProducts) {
+    <p class="refresh-message" role="status">
+      {{ 'Some cart products are no longer in the catalog.' | translate }}
+    </p>
+  }
+
+  @if (refreshError) {
+    <p class="refresh-message" role="alert">{{ refreshError | translate }}</p>
+  }
+
   @if (cartItems.length === 0) {
     <section class="empty-cart">
       <h2>{{ 'Your cart is empty' | translate }}</h2>

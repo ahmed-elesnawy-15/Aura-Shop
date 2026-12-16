@@ -1,6 +1,7 @@
 const orderModel = require("../models/orderModel");
 const productModel = require("../models/productModel");
 const { sendOrderConfirmation } = require("../services/orderEmailService");
+const parsePagination = require("../utils/pagination");
 const {
   getStripeClient,
   getStripeCurrency,
@@ -23,17 +24,68 @@ async function sendConfirmationIfNeeded(order) {
 }
 
 async function processPaidSession(session, suppressEmailError = false) {
-  const order = await orderModel.markOrderPaid(
-    session.id,
-    typeof session.payment_intent === "string"
-      ? session.payment_intent
-      : session.payment_intent?.id,
-  );
-  const paidOrder =
-    order || (await orderModel.getOrderByStripeSessionId(session.id));
+  const claimedOrder = await orderModel.claimInventoryDeduction(session.id);
+  let paidOrder;
 
-  if (!paidOrder || paidOrder.paymentStatus !== "paid") {
-    return null;
+  if (!claimedOrder) {
+    paidOrder = await orderModel.getOrderByStripeSessionId(session.id);
+    if (!paidOrder || paidOrder.paymentStatus !== "paid") {
+      return null;
+    }
+  } else {
+    const decrementedItems = [];
+
+    try {
+      for (const item of claimedOrder.items) {
+        const updatedProduct = await productModel.decrementStock(
+          item.productId,
+          item.quantity,
+        );
+
+        if (!updatedProduct) {
+          throw new Error(
+            `Insufficient stock for product ${item.productId} in order ${claimedOrder.id}.`,
+          );
+        }
+
+        decrementedItems.push(item);
+      }
+
+      paidOrder = await orderModel.markOrderPaid(
+        session.id,
+        typeof session.payment_intent === "string"
+          ? session.payment_intent
+          : session.payment_intent?.id,
+      );
+
+      if (!paidOrder) {
+        throw new Error(
+          `Could not mark order ${claimedOrder.id} as paid after inventory deduction.`,
+        );
+      }
+    } catch (error) {
+      try {
+        for (const item of decrementedItems.reverse()) {
+          const restoredProduct = await productModel.incrementStock(
+            item.productId,
+            item.quantity,
+          );
+
+          if (!restoredProduct) {
+            throw new Error(
+              `Could not restore stock for product ${item.productId} in order ${claimedOrder.id}.`,
+            );
+          }
+        }
+
+        await orderModel.releaseInventoryDeduction(session.id);
+      } catch (restoreError) {
+        console.error("Could not roll back order inventory:", restoreError);
+        throw restoreError;
+      }
+
+      throw error;
+    }
   }
 
   try {
@@ -47,6 +99,165 @@ async function processPaidSession(session, suppressEmailError = false) {
   }
 
   return paidOrder;
+}
+
+async function getPricedItems(items) {
+  if (!Array.isArray(items) || items.length === 0) {
+    return {
+      error: {
+        status: 400,
+        message: "Your cart is empty.",
+      },
+    };
+  }
+
+  const productIds = items
+    .filter((item) => item && typeof item === "object")
+    .map((item) => Number(item.productId))
+    .filter(Number.isSafeInteger);
+  const products = await productModel.getProductsByIds(productIds);
+  const productsById = new Map(products.map((product) => [product.id, product]));
+  const orderItems = [];
+  const seenProductIds = new Set();
+
+  for (const item of items) {
+    if (!item || typeof item !== "object") {
+      return {
+        error: {
+          status: 400,
+          message: "Invalid product or quantity.",
+        },
+      };
+    }
+
+    const productId = Number(item.productId);
+    const quantity = Number(item.quantity);
+
+    if (
+      !Number.isInteger(productId) ||
+      !Number.isInteger(quantity) ||
+      quantity <= 0
+    ) {
+      return {
+        error: {
+          status: 400,
+          message: "Invalid product or quantity.",
+        },
+      };
+    }
+
+    const product = productsById.get(productId);
+
+    if (!product) {
+      return {
+        error: {
+          status: 400,
+          message: `Product ${productId} was not found.`,
+        },
+      };
+    }
+
+    if (seenProductIds.has(productId)) {
+      return {
+        error: {
+          status: 400,
+          message: "Invalid product or quantity.",
+        },
+      };
+    }
+    seenProductIds.add(productId);
+
+    if (
+      !Number.isInteger(product.quantity) ||
+      quantity > product.quantity
+    ) {
+      return {
+        error: {
+          status: 409,
+          message: "The requested product quantity is not available.",
+        },
+      };
+    }
+
+    const priceInCents = Number(product.price);
+
+    if (!Number.isSafeInteger(priceInCents) || priceInCents <= 0) {
+      return {
+        error: {
+          status: 400,
+          message: `Product ${productId} has an invalid price.`,
+        },
+      };
+    }
+
+    if (
+      item.price !== undefined &&
+      (!Number.isSafeInteger(Number(item.price)) ||
+        Number(item.price) !== priceInCents)
+    ) {
+      return {
+        error: {
+          status: 409,
+          message:
+            "A product price changed. Review the updated total before continuing.",
+        },
+      };
+    }
+
+    orderItems.push({
+      productId: product.id,
+      name: product.name,
+      price: priceInCents,
+      quantity,
+    });
+  }
+
+  const totalPrice = orderItems.reduce(
+    (total, item) => total + item.price * item.quantity,
+    0,
+  );
+
+  if (!Number.isSafeInteger(totalPrice)) {
+    return {
+      error: {
+        status: 400,
+        message: "The order total is too large.",
+      },
+    };
+  }
+
+  return { orderItems, totalPrice };
+}
+
+async function getOrderQuote(req, res) {
+  try {
+    const quote = await getPricedItems(req.body?.items);
+
+    if (quote.error) {
+      return res.status(quote.error.status).json({
+        success: false,
+        message: quote.error.message,
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        items: quote.orderItems.map(({ productId, price }) => ({
+          productId,
+          price,
+        })),
+        totalPrice: quote.totalPrice,
+      },
+    });
+  } catch (error) {
+    console.error("Error calculating order quote:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Could not calculate the order total.",
+    });
+  }
 }
 
 async function createOrder(req, res) {
@@ -78,69 +289,16 @@ async function createOrder(req, res) {
       });
     }
 
-    if (!Array.isArray(items) || items.length === 0) {
-      return res.status(400).json({
+    const pricing = await getPricedItems(items);
+
+    if (pricing.error) {
+      return res.status(pricing.error.status).json({
         success: false,
-        message: "Your cart is empty.",
+        message: pricing.error.message,
       });
     }
 
-    const allProducts = await productModel.getAllProducts();
-    const orderItems = [];
-
-    for (const item of items) {
-      if (!item || typeof item !== "object") {
-        return res.status(400).json({
-          success: false,
-          message: "Invalid product or quantity.",
-        });
-      }
-
-      const productId = Number(item.productId);
-      const quantity = Number(item.quantity);
-
-      if (
-        !Number.isInteger(productId) ||
-        !Number.isInteger(quantity) ||
-        quantity <= 0
-      ) {
-        return res.status(400).json({
-          success: false,
-          message: "Invalid product or quantity.",
-        });
-      }
-
-      const product = allProducts.find((candidate) => candidate.id === productId);
-
-      if (!product) {
-        return res.status(400).json({
-          success: false,
-          message: `Product ${productId} was not found.`,
-        });
-      }
-
-      const priceInCents = Math.round(Number(product.price) * 100);
-
-      if (!Number.isSafeInteger(priceInCents) || priceInCents <= 0) {
-        return res.status(400).json({
-          success: false,
-          message: `Product ${productId} has an invalid price.`,
-        });
-      }
-
-      orderItems.push({
-        productId: product.id,
-        name: product.name,
-        price: priceInCents / 100,
-        quantity,
-      });
-    }
-
-    const totalPrice =
-      orderItems.reduce(
-        (total, item) => total + Math.round(item.price * 100) * item.quantity,
-        0,
-      ) / 100;
+    const { orderItems, totalPrice } = pricing;
 
     newOrder = await orderModel.createOrder({
       customerName: customerName.trim(),
@@ -173,7 +331,7 @@ async function createOrder(req, res) {
           quantity: item.quantity,
           price_data: {
             currency,
-            unit_amount: Math.round(item.price * 100),
+            unit_amount: item.price,
             product_data: { name: item.name },
           },
         })),
@@ -317,11 +475,29 @@ async function handleStripeWebhook(req, res) {
 
 async function getAllOrders(req, res) {
   try {
-    const orders = await orderModel.getAllOrders();
+    const pagination = parsePagination(req.query);
+
+    if (!pagination) {
+      return res.status(400).json({
+        success: false,
+        message: "Page and limit must be positive integers.",
+      });
+    }
+
+    const [orders, totalItems] = await Promise.all([
+      orderModel.getAllOrders(pagination),
+      orderModel.countOrders(),
+    ]);
 
     return res.status(200).json({
       success: true,
-      count: orders.length,
+      count: totalItems,
+      pagination: {
+        page: pagination.page,
+        limit: pagination.limit,
+        totalItems,
+        totalPages: Math.ceil(totalItems / pagination.limit),
+      },
       data: orders,
     });
   } catch (error) {
@@ -337,16 +513,26 @@ async function getAllOrders(req, res) {
 async function updateOrderStatus(req, res) {
   try {
     const { id } = req.params;
-    const { status } = req.body;
+    const { fulfillmentStatus } = req.body;
+    const allowedStatuses = [
+      "processing",
+      "shipped",
+      "delivered",
+      "cancelled",
+    ];
 
-    if (!["opened", "closed"].includes(status)) {
+    if (!allowedStatuses.includes(fulfillmentStatus)) {
       return res.status(400).json({
         success: false,
-        message: "Status must be opened or closed.",
+        message:
+          "Fulfillment status must be processing, shipped, delivered, or cancelled.",
       });
     }
 
-    const updatedOrder = await orderModel.updateOrderStatus(id, status);
+    const updatedOrder = await orderModel.updateOrderFulfillmentStatus(
+      id,
+      fulfillmentStatus,
+    );
 
     if (!updatedOrder) {
       return res.status(404).json({
@@ -407,6 +593,7 @@ async function addManagerNote(req, res) {
 }
 
 module.exports = {
+  getOrderQuote,
   createOrder,
   getPaymentStatus,
   handleStripeWebhook,

@@ -7,6 +7,7 @@ import { normalizeProductImageUrl, Product } from './product';
 })
 export class FavoriteService {
   private storageKey = 'store-favorites';
+  private moneyVersionKey = 'store-favorites-money-version';
   readonly count = signal(0);
 
   constructor() {
@@ -21,9 +22,23 @@ export class FavoriteService {
     }
 
     try {
-      return (JSON.parse(savedFavorites) as Product[]).map(
-        normalizeProductImageUrl,
+      const needsMoneyConversion =
+        localStorage.getItem(this.moneyVersionKey) !== 'cents-v1';
+      const favorites = (JSON.parse(savedFavorites) as Product[]).map(
+        (product) =>
+          normalizeProductImageUrl({
+            ...product,
+            price: needsMoneyConversion
+              ? Math.round(product.price * 100)
+              : product.price,
+          }),
       );
+
+      if (needsMoneyConversion) {
+        this.saveFavorites(favorites);
+      }
+
+      return favorites;
     } catch {
       return [];
     }
@@ -50,6 +65,13 @@ export class FavoriteService {
       this.storageKey,
       JSON.stringify(updatedFavorites)
     );
+    localStorage.setItem(this.moneyVersionKey, 'cents-v1');
     this.count.set(updatedFavorites.length);
+  }
+
+  saveFavorites(favorites: Product[]): void {
+    localStorage.setItem(this.storageKey, JSON.stringify(favorites));
+    localStorage.setItem(this.moneyVersionKey, 'cents-v1');
+    this.count.set(favorites.length);
   }
 }

@@ -8,10 +8,8 @@
         routerLinkActive="active"
         [routerLinkActiveOptions]="{ exact: true }"
       >
-        {{ 'Dashboard' | translate }}
+        {{ 'Orders' | translate }}
       </a>
-
-      <a routerLink="/manager/orders" routerLinkActive="active">{{ 'Orders' | translate }}</a>
 
       <a routerLink="/manager/products" routerLinkActive="active">{{ 'Products' | translate }}</a>
 
@@ -45,25 +43,42 @@
       </article>
 
       <article class="stat-card">
-        <p>{{ 'Open Orders' | translate }}</p>
-        <h2>{{ openOrders }}</h2>
+        <p>{{ 'Processing' | translate }}</p>
+        <h2>{{ processingOrders }}</h2>
       </article>
 
       <article class="stat-card">
-        <p>{{ 'Closed Orders' | translate }}</p>
-        <h2>{{ closedOrders }}</h2>
+        <p>{{ 'Shipped' | translate }}</p>
+        <h2>{{ shippedOrders }}</h2>
+      </article>
+
+      <article class="stat-card">
+        <p>{{ 'Delivered' | translate }}</p>
+        <h2>{{ deliveredOrders }}</h2>
+      </article>
+
+      <article class="stat-card">
+        <p>{{ 'Cancelled' | translate }}</p>
+        <h2>{{ cancelledOrders }}</h2>
       </article>
     </section>
 
     <section class="orders-section">
       <div class="section-header">
         <div>
-          <h2>{{ 'Recent Orders' | translate }}</h2>
-          <p>{{ 'Review customer orders and their status.' | translate }}</p>
+          <h2>{{ 'Customer Orders' | translate }}</h2>
+          <p>{{ 'Fulfillment and payment are separate; cancelling an order does not issue a refund.' | translate }}</p>
         </div>
+        <button type="button" (click)="loadOrders()">
+          {{ 'Refresh Orders' | translate }}
+        </button>
       </div>
 
       <div class="table-wrapper">
+        @if (statusUpdateError) {
+          <p class="status-error" role="alert">{{ statusUpdateError | translate }}</p>
+        }
+
         @if (loading) {
           <p class="empty-state">{{ 'Loading orders...' | translate }}</p>
         } @else if (errorMessage) {
@@ -77,7 +92,7 @@
                 <th>{{ 'Customer' | translate }}</th>
                 <th>{{ 'Phone' | translate }}</th>
                 <th>{{ 'Total' | translate }}</th>
-                <th>{{ 'Status' | translate }}</th>
+                <th>{{ 'Fulfillment Status' | translate }}</th>
                 <th>{{ 'Payment' | translate }}</th>
                 <th>{{ 'Order Date' | translate }}</th>
                 <th>{{ 'Action' | translate }}</th>
@@ -94,11 +109,24 @@
                   <td>
                     <span
                       class="status-badge"
-                      [class.opened]="order.status === 'opened'"
-                      [class.closed]="order.status === 'closed'"
+                      [class.opened]="order.fulfillmentStatus === 'processing'"
+                      [class.shipped]="order.fulfillmentStatus === 'shipped'"
+                      [class.closed]="order.fulfillmentStatus === 'delivered'"
+                      [class.cancelled]="order.fulfillmentStatus === 'cancelled'"
                     >
-                      {{ order.status | translate }}
+                      {{ order.fulfillmentStatus | translate }}
                     </span>
+                    <select
+                      [ngModel]="order.fulfillmentStatus"
+                      (ngModelChange)="updateStatus(order, $event)"
+                      [disabled]="updatingOrderId === order.id"
+                      [attr.aria-label]="'Update fulfillment status' | translate"
+                    >
+                      <option value="processing">{{ 'Processing' | translate }}</option>
+                      <option value="shipped">{{ 'Shipped' | translate }}</option>
+                      <option value="delivered">{{ 'Delivered' | translate }}</option>
+                      <option value="cancelled">{{ 'Cancelled' | translate }}</option>
+                    </select>
                   </td>
                   <td>
                     <span
@@ -112,10 +140,6 @@
                   <td>{{ order.createdAt | localizedDate }}</td>
                   <td>
                     <button type="button" (click)="viewOrderDetails(order)">{{ 'View Details' | translate }}</button>
-
-                    <button type="button" (click)="updateStatus(order)">
-                      {{ (order.status === 'opened' ? 'Close Order' : 'Reopen Order') | translate }}
-                    </button>
                   </td>
                 </tr>
               } @empty {
@@ -152,7 +176,7 @@
       <p><strong>{{ 'Address' | translate }}:</strong> {{ order.address }}</p>
 
       <h3>{{ 'Order Information' | translate }}</h3>
-      <p><strong>{{ 'Status' | translate }}:</strong> {{ order.status | translate }}</p>
+      <p><strong>{{ 'Fulfillment Status' | translate }}:</strong> {{ order.fulfillmentStatus | translate }}</p>
       <p><strong>{{ 'Payment' | translate }}:</strong> {{ order.paymentStatus | translate }}</p>
       <p><strong>{{ 'Customer Notes' | translate }}:</strong> {{ order.notes || ('No notes provided' | translate) }}</p>
       <p><strong>{{ 'Created' | translate }}:</strong> {{ order.createdAt | localizedDate }}</p>

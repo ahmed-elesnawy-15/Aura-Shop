@@ -29,7 +29,7 @@ describe('OrderService', () => {
       email: 'customer@example.com',
       address: '1 Test Street',
       notes: '',
-      items: [{ productId: 7, quantity: 2 }],
+      items: [{ productId: 7, quantity: 2, price: 1250 }],
     };
 
     service.createOrder(order).subscribe();
@@ -41,6 +41,27 @@ describe('OrderService', () => {
       success: true,
       message: 'Continue to Stripe to complete your payment.',
       data: { orderId: 42, checkoutUrl: 'https://checkout.stripe.com/test' },
+    });
+  });
+
+  it('requests a server-calculated quote for the cart', () => {
+    const quote = {
+      items: [{ productId: 7, quantity: 2 }],
+    };
+
+    service.getQuote(quote).subscribe((response) => {
+      expect(response.data.totalPrice).toBe(2500);
+    });
+
+    const request = http.expectOne('http://localhost:3000/api/orders/quote');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual(quote);
+    request.flush({
+      success: true,
+      data: {
+        items: [{ productId: 7, price: 1250 }],
+        totalPrice: 2500,
+      },
     });
   });
 
