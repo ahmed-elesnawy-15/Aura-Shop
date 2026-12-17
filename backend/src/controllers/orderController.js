@@ -64,7 +64,7 @@ async function attemptOrderRefund(id) {
 
     return await orderModel.markOrderRefunded(id, refund.id);
   } catch (error) {
-    console.error(`Could not refund order ${id}:`, error);
+    console.error(`Could not refund order ${id}:`, error.message);
     return orderModel.releaseOrderRefund(id, error.message);
   }
 }
@@ -340,16 +340,6 @@ async function getPricedItems(items) {
           status: 409,
           code: "OUT_OF_STOCK",
           message: "The requested product quantity is not available.",
-          items: [
-            {
-              productId: product.id,
-              name: product.name,
-              requestedQuantity: quantity,
-              availableQuantity: Number.isInteger(product.quantity)
-                ? product.quantity
-                : 0,
-            },
-          ],
         },
       };
     }
@@ -557,7 +547,7 @@ async function createOrder(req, res) {
       }
     }
 
-    console.error("Error creating Stripe Checkout session:", error);
+    console.error("Error creating Stripe Checkout session:", error.message);
 
     return res.status(500).json({
       success: false,
@@ -607,7 +597,7 @@ async function getPaymentStatus(req, res) {
       refundStatus: order.refundStatus,
     });
   } catch (error) {
-    console.error("Error verifying Stripe payment:", error);
+    console.error("Error verifying Stripe payment:", error.message);
 
     return res.status(500).json({
       success: false,
@@ -657,7 +647,7 @@ async function handleStripeWebhook(req, res) {
 
     return res.status(200).json({ received: true });
   } catch (error) {
-    console.error("Error processing Stripe webhook:", error);
+    console.error("Error processing Stripe webhook:", error.message);
     return res.status(500).send("Could not process Stripe webhook.");
   }
 }

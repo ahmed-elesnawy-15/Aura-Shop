@@ -42,7 +42,7 @@ exports.login = async (req, res) => {
     const token = jwt.sign(
       { role: "manager" },
       jwtSecret,
-      { expiresIn: "1h" },
+      { expiresIn: "15m" },
     );
 
     return res.status(200).json({

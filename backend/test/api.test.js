@@ -2,6 +2,7 @@ const { describe, it } = require("node:test");
 const assert = require("node:assert/strict");
 const bcrypt = require("bcrypt");
 const crypto = require("node:crypto");
+const { execFileSync } = require("node:child_process");
 const jwt = require("jsonwebtoken");
 const request = require("supertest");
 const productModel = require("../src/models/productModel");
@@ -40,6 +41,8 @@ describe("Store API", () => {
       jwt.verify(response.body.token, process.env.JWT_SECRET).role,
       "manager",
     );
+    const decoded = jwt.decode(response.body.token);
+    assert.equal(decoded.exp - decoded.iat, 15 * 60);
   });
 
   it("reports API health", async () => {
@@ -52,8 +55,17 @@ describe("Store API", () => {
     });
   });
 
-  it("trusts exactly one reverse proxy hop for client IP resolution", () => {
-    assert.equal(app.get("trust proxy"), 1);
+  it("uses the configured trusted proxy hop count", () => {
+    assert.equal(app.get("trust proxy"), Number(process.env.TRUST_PROXY_HOPS || 0));
+    const configuredHopCount = execFileSync(
+      process.execPath,
+      [
+        "-e",
+        'process.env.TRUST_PROXY_HOPS = "1"; console.log(require("./src/app").get("trust proxy"));',
+      ],
+      { cwd: require("node:path").resolve(__dirname, ".."), encoding: "utf8" },
+    );
+    assert.equal(configuredHopCount.trim(), "1");
   });
 
   it("rejects orders without required customer information", async () => {
@@ -139,11 +151,13 @@ describe("Store API", () => {
 
       assert.equal(response.status, 409);
       assert.equal(response.body.code, "OUT_OF_STOCK");
-      assert.equal(response.body.items[0].name, "Test Product");
+      assert.deepEqual(response.body.items, []);
       assert.equal(
         response.body.message,
         "The requested product quantity is not available.",
       );
+      assert.equal(JSON.stringify(response.body).includes("availableQuantity"), false);
+      assert.equal(JSON.stringify(response.body).includes("Test Product"), false);
     } finally {
       productModel.getProductsByIds = originalGetProductsByIds;
     }
@@ -1473,5 +1487,98 @@ describe("Store API", () => {
       response.body.message,
       "Too many login attempts. Please try again later.",
     );
+  });
+
+  it("rate-limits public stock quote requests and hides stock details", async () => {
+    const originalGetProductsByIds = productModel.getProductsByIds;
+    const previousTrustProxy = app.get("trust proxy");
+    productModel.getProductsByIds = async () => [
+      { id: 7, name: "Test Product", price: 1250, quantity: 3 },
+    ];
+    app.set("trust proxy", 1);
+
+    try {
+      let response;
+      for (let attempt = 0; attempt < 31; attempt += 1) {
+        response = await request(app)
+          .post("/api/orders/quote")
+          .set("X-Forwarded-For", "192.0.2.40")
+          .send({ items: [{ productId: 7, quantity: 4 }] });
+      }
+
+      assert.equal(response.status, 429);
+      assert.equal(
+        response.body.message,
+        "Too many quote requests. Please try again later.",
+      );
+    } finally {
+      productModel.getProductsByIds = originalGetProductsByIds;
+      app.set("trust proxy", previousTrustProxy);
+    }
+  });
+
+  it("rate-limits Stripe payment status lookups", async () => {
+    const stripe = stripeService.getStripeClient();
+    const originalRetrieve = stripe.checkout.sessions.retrieve;
+    const originalGetOrder = orderModel.getOrderByStripeSessionId;
+    const previousTrustProxy = app.get("trust proxy");
+    let retrieveCount = 0;
+    stripe.checkout.sessions.retrieve = async () => {
+      retrieveCount += 1;
+      return { payment_status: "unpaid", status: "open" };
+    };
+    orderModel.getOrderByStripeSessionId = async () => null;
+    app.set("trust proxy", 1);
+
+    try {
+      let response;
+      for (let attempt = 0; attempt < 31; attempt += 1) {
+        response = await request(app)
+          .get("/api/orders/payment-status/cs_test_ratelimit")
+          .set("X-Forwarded-For", "192.0.2.41");
+      }
+
+      assert.equal(response.status, 429);
+      assert.equal(
+        response.body.message,
+        "Too many payment status checks. Please try again later.",
+      );
+      assert.equal(retrieveCount, 30);
+    } finally {
+      stripe.checkout.sessions.retrieve = originalRetrieve;
+      orderModel.getOrderByStripeSessionId = originalGetOrder;
+      app.set("trust proxy", previousTrustProxy);
+    }
+  });
+
+  it("logs only the error message when Stripe payment lookup fails", async () => {
+    const stripe = stripeService.getStripeClient();
+    const originalRetrieve = stripe.checkout.sessions.retrieve;
+    const originalConsoleError = console.error;
+    const previousTrustProxy = app.get("trust proxy");
+    let loggedArguments;
+    stripe.checkout.sessions.retrieve = async () => {
+      throw new Error("Stripe credential detail");
+    };
+    console.error = (...args) => {
+      loggedArguments = args;
+    };
+    app.set("trust proxy", 1);
+
+    try {
+      const response = await request(app)
+        .get("/api/orders/payment-status/cs_test_logerror")
+        .set("X-Forwarded-For", "192.0.2.42");
+
+      assert.equal(response.status, 500);
+      assert.deepEqual(loggedArguments, [
+        "Error verifying Stripe payment:",
+        "Stripe credential detail",
+      ]);
+    } finally {
+      stripe.checkout.sessions.retrieve = originalRetrieve;
+      console.error = originalConsoleError;
+      app.set("trust proxy", previousTrustProxy);
+    }
   });
 });

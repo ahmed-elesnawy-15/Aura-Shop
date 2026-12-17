@@ -18,10 +18,38 @@ const createOrderLimiter = rateLimit({
   },
 });
 
+const orderQuoteLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => ipKeyGenerator(req.ip || req.socket.remoteAddress),
+  message: {
+    success: false,
+    message: "Too many quote requests. Please try again later.",
+  },
+});
+
+const paymentStatusLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => ipKeyGenerator(req.ip || req.socket.remoteAddress),
+  message: {
+    success: false,
+    message: "Too many payment status checks. Please try again later.",
+  },
+});
+
 // Public routes: customers can start checkout and verify their payment.
-router.post("/quote", orderController.getOrderQuote);
+router.post("/quote", orderQuoteLimiter, orderController.getOrderQuote);
 router.post("/", createOrderLimiter, orderController.createOrder);
-router.get("/payment-status/:sessionId", orderController.getPaymentStatus);
+router.get(
+  "/payment-status/:sessionId",
+  paymentStatusLimiter,
+  orderController.getPaymentStatus,
+);
 
 // Protected routes: only the manager can view and manage orders
 router.get("/", authMiddleware, orderController.getAllOrders);

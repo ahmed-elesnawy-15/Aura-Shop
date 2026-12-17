@@ -354,6 +354,7 @@ The following table describes the important configuration variables.
 | `JWT_SECRET` | JWT signing secret |
 | `MANAGER_EMAIL` | Manager account email |
 | `MANAGER_PASSWORD_HASH` | Manager bcrypt password hash |
+| `TRUST_PROXY_HOPS` | Number of trusted reverse-proxy hops; use `1` on Render |
 | `STRIPE_SECRET_KEY` | Stripe secret API key |
 | `STRIPE_WEBHOOK_SECRET` | Stripe webhook signing secret |
 | `FRONTEND_URL` | Frontend application URL |
@@ -365,6 +366,12 @@ The following table describes the important configuration variables.
 | `SMTP_PASS` | Optional SMTP password |
 
 Refer to [`backend/.env.example`](backend/.env.example) for the actual configuration structure and default values.
+
+The API refuses to start unless `JWT_SECRET` is at least 32 characters and
+`MANAGER_PASSWORD_HASH` is a bcrypt hash. Rotating `JWT_SECRET` revokes all
+existing manager sessions. `TRUST_PROXY_HOPS` defaults to `0`; set it to `1`
+when deploying behind Render's single reverse proxy, and otherwise configure
+the exact number of trusted proxy hops in front of the API.
 
 ### Email Configuration
 

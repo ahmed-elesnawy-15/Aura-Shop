@@ -17,6 +17,24 @@ const loginLimiter = rateLimit({
   },
 });
 
-router.post("/login", loginLimiter, authController.login);
+const globalLoginFailureLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: () => "global-login-failures",
+  skipSuccessfulRequests: true,
+  message: {
+    success: false,
+    message: "Too many login attempts. Please try again later.",
+  },
+});
+
+router.post(
+  "/login",
+  loginLimiter,
+  globalLoginFailureLimiter,
+  authController.login,
+);
 
 module.exports = router;
