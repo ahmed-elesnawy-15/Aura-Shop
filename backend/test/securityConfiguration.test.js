@@ -38,6 +38,37 @@ describe("Startup security configuration", () => {
     );
   });
 
+  it("continues validating configuration when the example file is missing", () => {
+    const path = require("node:path");
+    const missingExampleFile = path.join(
+      __dirname,
+      `missing-example-${process.pid}.env`,
+    );
+    const sampleValues =
+      getStartupConfigurationError.readExampleEnvironmentValues(
+        missingExampleFile,
+      );
+
+    assert.deepEqual([...sampleValues], []);
+    assert.equal(
+      getStartupConfigurationError(
+        {
+          ...validEnvironment,
+          JWT_SECRET: "replace-with-a-long-random-secret",
+        },
+        sampleValues,
+      ),
+      "JWT_SECRET must not match any value in backend/.env.example.",
+    );
+    assert.equal(
+      getStartupConfigurationError(
+        { ...validEnvironment, JWT_SECRET: "short-secret" },
+        sampleValues,
+      ),
+      "JWT_SECRET must be at least 32 characters long.",
+    );
+  });
+
   it("rejects a missing manager password hash", () => {
     assert.equal(
       getStartupConfigurationError({

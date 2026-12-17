@@ -118,6 +118,7 @@ const arabicTranslations: Record<string, string> = {
   'Payment was not completed. Your cart is still here.': 'لم تكتمل عملية الدفع. ما زالت سلتك محفوظة.',
   'Payment was cancelled. Your cart is still here.': 'تم إلغاء الدفع. ما زالت سلتك محفوظة.',
   'Could not start checkout. Please try again.': 'تعذر بدء عملية الدفع. حاول مرة أخرى.',
+  'Your session expired. Please sign in again.': 'انتهت صلاحية جلستك. يرجى تسجيل الدخول مرة أخرى.',
   'Checking current prices...': 'جارٍ التحقق من الأسعار الحالية...',
   'A product price changed. Review the updated total before continuing.': 'تغير سعر أحد المنتجات. راجع الإجمالي المحدّث قبل المتابعة.',
   'A cart product is no longer available. Return to your cart and remove it.': 'أحد منتجات السلة لم يعد متاحاً. عُد إلى السلة واحذفه.',

@@ -58,14 +58,20 @@ describe('Checkout', () => {
   });
 
   it('shows a named out-of-stock item without treating it as a price change', () => {
-    component['handleCheckoutError'](
-      {
-        error: {
-          code: 'OUT_OF_STOCK',
-          message: 'Out of stock.',
-          items: [{ name: 'Weekend Layer' }],
-        },
+    const response = {
+      error: {
+        code: 'OUT_OF_STOCK',
+        message: 'The requested product quantity is not available.',
+        items: [{ productId: 7, name: 'Weekend Layer' }],
       },
+    };
+
+    expect(response.error.items).toEqual([
+      { productId: 7, name: 'Weekend Layer' },
+    ]);
+
+    component['handleCheckoutError'](
+      response,
       'Could not start checkout.',
     );
 

@@ -14,7 +14,7 @@ process.env.TRUST_PROXY_HOPS = "1";
 const app = require("../src/app");
 
 describe("Global login failure limit", () => {
-  it("locks login after 20 failed attempts across different IP addresses", async () => {
+  it("allows the manager to log in after 20 failed attempts across IPs", async () => {
     for (let attempt = 0; attempt < 20; attempt += 1) {
       const response = await request(app)
         .post("/api/auth/login")
@@ -23,7 +23,7 @@ describe("Global login failure limit", () => {
       assert.equal(response.status, 401);
     }
 
-    const lockedOut = await request(app)
+    const managerLogin = await request(app)
       .post("/api/auth/login")
       .set("X-Forwarded-For", "192.0.2.21")
       .send({
@@ -31,10 +31,7 @@ describe("Global login failure limit", () => {
         password: "test-manager-password",
       });
 
-    assert.equal(lockedOut.status, 429);
-    assert.equal(
-      lockedOut.body.message,
-      "Too many login attempts. Please try again later.",
-    );
+    assert.equal(managerLogin.status, 200);
+    assert.equal(managerLogin.body.success, true);
   });
 });

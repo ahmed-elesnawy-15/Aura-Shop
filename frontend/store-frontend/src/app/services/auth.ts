@@ -38,7 +38,26 @@ export class Auth {
   }
 
   isLoggedIn(): boolean {
-    return !!this.getToken();
+    const token = this.getToken();
+    if (!token) {
+      return false;
+    }
+
+    const payload = token.split('.')[1];
+    if (!payload) {
+      return false;
+    }
+
+    try {
+      const base64Payload = payload
+        .replace(/-/g, '+')
+        .replace(/_/g, '/')
+        .padEnd(Math.ceil(payload.length / 4) * 4, '=');
+      const claims: { exp?: unknown } = JSON.parse(atob(base64Payload));
+      return typeof claims.exp === 'number' && claims.exp * 1000 > Date.now();
+    } catch {
+      return false;
+    }
   }
 
   logout(): void {

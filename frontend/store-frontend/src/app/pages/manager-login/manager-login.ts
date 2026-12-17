@@ -1,6 +1,7 @@
 
 import { Component } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { Auth } from '../../services/auth';
 import { CommonModule } from '@angular/common';
@@ -23,7 +24,16 @@ export class ManagerLogin {
   constructor(
     private auth: Auth,
     private router: Router,
-  ) {}
+    route: ActivatedRoute,
+  ) {
+    route.queryParamMap
+      .pipe(takeUntilDestroyed())
+      .subscribe((params) => {
+        if (params.get('reason') === 'session-expired') {
+          this.errorMessage = 'Your session expired. Please sign in again.';
+        }
+      });
+  }
 
   onLogin(): void {
     this.errorMessage = '';

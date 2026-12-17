@@ -1,13 +1,22 @@
 
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
+import { Auth } from '../services/auth';
 
 export const authGuard: CanActivateFn = () => {
-  const token = localStorage.getItem('manager_token');
+  const auth = inject(Auth);
   const router = inject(Router);
 
-  if (token) {
+  if (auth.isLoggedIn()) {
     return true;
+  }
+
+  const sessionExpired = Boolean(auth.getToken());
+  if (sessionExpired) {
+    auth.logout();
+    return router.createUrlTree(['/manager/login'], {
+      queryParams: { reason: 'session-expired' },
+    });
   }
 
   return router.createUrlTree(['/manager/login']);

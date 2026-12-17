@@ -1,11 +1,14 @@
 import { TestBed } from '@angular/core/testing';
 import {
+  HttpErrorResponse,
   HttpHandlerFn,
   HttpInterceptorFn,
   HttpRequest,
   HttpResponse,
 } from '@angular/common/http';
-import { of } from 'rxjs';
+import { provideRouter, Router } from '@angular/router';
+import { of, throwError } from 'rxjs';
+import { vi } from 'vitest';
 import { authInterceptor } from './auth-interceptor';
 
 describe('authInterceptor', () => {
@@ -13,7 +16,9 @@ describe('authInterceptor', () => {
     TestBed.runInInjectionContext(() => authInterceptor(req, next));
 
   beforeEach(() => {
-    TestBed.configureTestingModule({});
+    TestBed.configureTestingModule({
+      providers: [provideRouter([])],
+    });
     localStorage.setItem('manager_token', 'manager-token');
   });
 
@@ -50,5 +55,57 @@ describe('authInterceptor', () => {
     );
     expect(externalRequest?.headers.has('Authorization')).toBe(false);
     expect(sameOriginNonApiRequest?.headers.has('Authorization')).toBe(false);
+  });
+
+  it('clears the token and redirects on an API 401', async () => {
+    const router = TestBed.inject(Router);
+    vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    const error = await new Promise<HttpErrorResponse>((resolve, reject) => {
+      interceptor(
+        new HttpRequest('GET', '/api/manager/orders'),
+        () =>
+          throwError(
+            () =>
+              new HttpErrorResponse({
+                status: 401,
+                statusText: 'Unauthorized',
+              }),
+          ),
+      ).subscribe({
+        error: (requestError: HttpErrorResponse) => resolve(requestError),
+        complete: () => reject(new Error('Expected the request to fail.')),
+      });
+    });
+
+    expect(error.status).toBe(401);
+    expect(localStorage.getItem('manager_token')).toBeNull();
+    expect(router.navigate).toHaveBeenCalledWith(['/manager/login'], {
+      queryParams: { reason: 'session-expired' },
+    });
+  });
+
+  it('does not redirect for invalid manager credentials', async () => {
+    const router = TestBed.inject(Router);
+    vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    await new Promise<void>((resolve) => {
+      interceptor(
+        new HttpRequest('POST', '/api/auth/login', null),
+        () =>
+          throwError(
+            () =>
+              new HttpErrorResponse({
+                status: 401,
+                statusText: 'Unauthorized',
+              }),
+          ),
+      ).subscribe({
+        error: () => resolve(),
+      });
+    });
+
+    expect(localStorage.getItem('manager_token')).toBe('manager-token');
+    expect(router.navigate).not.toHaveBeenCalled();
   });
 });

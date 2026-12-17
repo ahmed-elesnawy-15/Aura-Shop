@@ -2,24 +2,37 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const exampleEnvironmentPath = path.resolve(__dirname, "../../.env.example");
-const exampleEnvironmentValues = new Set(
-  fs
-    .readFileSync(exampleEnvironmentPath, "utf8")
-    .split(/\r?\n/)
-    .filter((line) => line && !line.trimStart().startsWith("#"))
-    .map((line) => {
-      const separator = line.indexOf("=");
-      return separator < 0
-        ? ""
-        : line
-            .slice(separator + 1)
-            .trim()
-            .replace(/^["']|["']$/g, "");
-    })
-    .filter(Boolean),
-);
+const exampleJwtSecret = "replace-with-a-long-random-secret";
 
-function getStartupConfigurationError(environment = process.env) {
+function readExampleEnvironmentValues(filePath = exampleEnvironmentPath) {
+  try {
+    return new Set(
+      fs
+        .readFileSync(filePath, "utf8")
+        .split(/\r?\n/)
+        .filter((line) => line && !line.trimStart().startsWith("#"))
+        .map((line) => {
+          const separator = line.indexOf("=");
+          return separator < 0
+            ? ""
+            : line
+                .slice(separator + 1)
+                .trim()
+                .replace(/^["']|["']$/g, "");
+        })
+        .filter(Boolean),
+    );
+  } catch {
+    return new Set();
+  }
+}
+
+const exampleEnvironmentValues = readExampleEnvironmentValues();
+
+function getStartupConfigurationError(
+  environment = process.env,
+  sampleValues = exampleEnvironmentValues,
+) {
   const jwtSecret = environment.JWT_SECRET;
   if (!jwtSecret) {
     return "JWT_SECRET is required.";
@@ -27,7 +40,7 @@ function getStartupConfigurationError(environment = process.env) {
   if (jwtSecret.length < 32) {
     return "JWT_SECRET must be at least 32 characters long.";
   }
-  if (exampleEnvironmentValues.has(jwtSecret)) {
+  if (jwtSecret === exampleJwtSecret || sampleValues.has(jwtSecret)) {
     return "JWT_SECRET must not match any value in backend/.env.example.";
   }
 
@@ -40,3 +53,4 @@ function getStartupConfigurationError(environment = process.env) {
 }
 
 module.exports = getStartupConfigurationError;
+module.exports.readExampleEnvironmentValues = readExampleEnvironmentValues;

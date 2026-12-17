@@ -340,6 +340,7 @@ async function getPricedItems(items) {
           status: 409,
           code: "OUT_OF_STOCK",
           message: "The requested product quantity is not available.",
+          items: [{ productId: product.id, name: product.name }],
         },
       };
     }

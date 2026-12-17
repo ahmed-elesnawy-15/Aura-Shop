@@ -14,10 +14,7 @@ const { Counter } = require("../src/models/idCounter");
 
 process.env.JWT_SECRET = "api-tests-only-jwt-secret";
 process.env.MANAGER_EMAIL = "manager@example.com";
-process.env.MANAGER_PASSWORD_HASH = bcrypt.hashSync(
-  "test-manager-password",
-  4,
-);
+process.env.MANAGER_PASSWORD_HASH = bcrypt.hashSync("test-manager-password", 4);
 process.env.STRIPE_SECRET_KEY = "sk_test_api_tests_only";
 process.env.STRIPE_WEBHOOK_SECRET = "whsec_api_tests_only";
 
@@ -25,13 +22,10 @@ const app = require("../src/app");
 
 describe("Store API", () => {
   it("authenticates the configured manager and returns a manager token", async () => {
-    const response = await request(app)
-      .post("/api/auth/login")
-      .send({
-        email: "MANAGER@example.com",
-        password: "test-manager-password",
-      });
-
+    const response = await request(app).post("/api/auth/login").send({
+      email: "MANAGER@example.com",
+      password: "test-manager-password",
+    });
 
     assert.equal(response.status, 200);
     assert.equal(response.body.success, true);
@@ -56,14 +50,21 @@ describe("Store API", () => {
   });
 
   it("uses the configured trusted proxy hop count", () => {
-    assert.equal(app.get("trust proxy"), Number(process.env.TRUST_PROXY_HOPS || 0));
+    assert.equal(
+      app.get("trust proxy"),
+      Number(process.env.TRUST_PROXY_HOPS || 0),
+    );
     const configuredHopCount = execFileSync(
       process.execPath,
       [
         "-e",
         'process.env.TRUST_PROXY_HOPS = "1"; console.log(require("./src/app").get("trust proxy"));',
       ],
-      { cwd: require("node:path").resolve(__dirname, ".."), encoding: "utf8" },
+      {
+        cwd: require("node:path").resolve(__dirname, ".."),
+        encoding: "utf8",
+        env: { ...process.env, NO_COLOR: "1", FORCE_COLOR: "0" },
+      },
     );
     assert.equal(configuredHopCount.trim(), "1");
   });
@@ -77,15 +78,13 @@ describe("Store API", () => {
   });
 
   it("rejects an empty cart before creating an order", async () => {
-    const response = await request(app)
-      .post("/api/orders")
-      .send({
-        customerName: "Test Customer",
-        phone: "555-0100",
-        email: "customer@example.com",
-        address: "1 Test Street",
-        items: [],
-      });
+    const response = await request(app).post("/api/orders").send({
+      customerName: "Test Customer",
+      phone: "555-0100",
+      email: "customer@example.com",
+      address: "1 Test Street",
+      items: [],
+    });
 
     assert.equal(response.status, 400);
     assert.equal(response.body.message, "Your cart is empty.");
@@ -151,13 +150,20 @@ describe("Store API", () => {
 
       assert.equal(response.status, 409);
       assert.equal(response.body.code, "OUT_OF_STOCK");
-      assert.deepEqual(response.body.items, []);
+      assert.deepEqual(response.body, {
+        success: false,
+        code: "OUT_OF_STOCK",
+        items: [{ productId: 7, name: "Test Product" }],
+        message: "The requested product quantity is not available.",
+      });
       assert.equal(
         response.body.message,
         "The requested product quantity is not available.",
       );
-      assert.equal(JSON.stringify(response.body).includes("availableQuantity"), false);
-      assert.equal(JSON.stringify(response.body).includes("Test Product"), false);
+      assert.equal(
+        JSON.stringify(response.body).includes("availableQuantity"),
+        false,
+      );
     } finally {
       productModel.getProductsByIds = originalGetProductsByIds;
     }
@@ -223,10 +229,7 @@ describe("Store API", () => {
       lean: async () => {
         const orderId = filter.inventoryDeductionIds.$ne;
 
-        if (
-          quantity < filter.quantity.$gte ||
-          deductionIds.includes(orderId)
-        ) {
+        if (quantity < filter.quantity.$gte || deductionIds.includes(orderId)) {
           return null;
         }
 
@@ -240,9 +243,7 @@ describe("Store API", () => {
         return this;
       },
       lean: async () =>
-        deductionIds.includes(filter.inventoryDeductionIds)
-          ? { id: 7 }
-          : null,
+        deductionIds.includes(filter.inventoryDeductionIds) ? { id: 7 } : null,
     });
 
     try {
@@ -384,7 +385,9 @@ describe("Store API", () => {
         phone: "555-0100",
         email: "customer@example.com",
         address: "1 Test Street",
-        items: [{ productId: 7, name: "Test Product", price: 1200, quantity: 1 }],
+        items: [
+          { productId: 7, name: "Test Product", price: 1200, quantity: 1 },
+        ],
         totalPrice: 1200,
       });
 
@@ -484,16 +487,17 @@ describe("Store API", () => {
   it("allows managers to update fulfillment status without changing payment status", async () => {
     const originalUpdateOrderFulfillmentStatus =
       orderModel.updateOrderFulfillmentStatus;
-    orderModel.updateOrderFulfillmentStatus = async (id, fulfillmentStatus) => ({
+    orderModel.updateOrderFulfillmentStatus = async (
+      id,
+      fulfillmentStatus,
+    ) => ({
       id: Number(id),
       fulfillmentStatus,
       paymentStatus: "pending",
     });
-    const token = jwt.sign(
-      { role: "manager" },
-      process.env.JWT_SECRET,
-      { expiresIn: "5m" },
-    );
+    const token = jwt.sign({ role: "manager" }, process.env.JWT_SECRET, {
+      expiresIn: "5m",
+    });
 
     try {
       const response = await request(app)
@@ -518,11 +522,9 @@ describe("Store API", () => {
       updateCalled = true;
       return null;
     };
-    const token = jwt.sign(
-      { role: "manager" },
-      process.env.JWT_SECRET,
-      { expiresIn: "5m" },
-    );
+    const token = jwt.sign({ role: "manager" }, process.env.JWT_SECRET, {
+      expiresIn: "5m",
+    });
 
     try {
       const response = await request(app)
@@ -578,11 +580,9 @@ describe("Store API", () => {
       return { ...order, items: order.items };
     };
     orderModel.getOrderById = async () => ({ ...order, items: order.items });
-    const token = jwt.sign(
-      { role: "manager" },
-      process.env.JWT_SECRET,
-      { expiresIn: "5m" },
-    );
+    const token = jwt.sign({ role: "manager" }, process.env.JWT_SECRET, {
+      expiresIn: "5m",
+    });
 
     try {
       const cancel = () =>
@@ -681,11 +681,9 @@ describe("Store API", () => {
       order.refundId = refundId;
       return { ...order };
     };
-    const token = jwt.sign(
-      { role: "manager" },
-      process.env.JWT_SECRET,
-      { expiresIn: "5m" },
-    );
+    const token = jwt.sign({ role: "manager" }, process.env.JWT_SECRET, {
+      expiresIn: "5m",
+    });
 
     try {
       const retry = () =>
@@ -716,19 +714,20 @@ describe("Store API", () => {
     let receivedPagination;
     productModel.getAllProducts = async (pagination) => {
       receivedPagination = pagination;
-      return [{
-        id: 7,
-        name: "Test Product",
-        price: 1250,
-        quantity: 4,
-        imageVersion: "updated-image-hash",
-      }];
+      return [
+        {
+          id: 7,
+          name: "Test Product",
+          price: 1250,
+          quantity: 4,
+          imageVersion: "updated-image-hash",
+        },
+      ];
     };
     productModel.countProducts = async () => 21;
 
     try {
-      const response = await request(app)
-        .get("/api/products?page=2&limit=10");
+      const response = await request(app).get("/api/products?page=2&limit=10");
 
       assert.equal(response.status, 200);
       assert.deepEqual(receivedPagination, { page: 2, limit: 10, skip: 10 });
@@ -757,11 +756,9 @@ describe("Store API", () => {
       return [{ id: 7, name: "Test Product", price: 1250, quantity: 4 }];
     };
     productModel.countProducts = async () => 21;
-    const token = jwt.sign(
-      { role: "manager" },
-      process.env.JWT_SECRET,
-      { expiresIn: "5m" },
-    );
+    const token = jwt.sign({ role: "manager" }, process.env.JWT_SECRET, {
+      expiresIn: "5m",
+    });
 
     try {
       const response = await request(app)
@@ -791,11 +788,9 @@ describe("Store API", () => {
       return [];
     };
     orderModel.countOrders = async () => 0;
-    const token = jwt.sign(
-      { role: "manager" },
-      process.env.JWT_SECRET,
-      { expiresIn: "5m" },
-    );
+    const token = jwt.sign({ role: "manager" }, process.env.JWT_SECRET, {
+      expiresIn: "5m",
+    });
 
     try {
       const response = await request(app)
@@ -841,11 +836,9 @@ describe("Store API", () => {
   });
 
   it("rejects authenticated non-manager users", async () => {
-    const token = jwt.sign(
-      { role: "customer" },
-      process.env.JWT_SECRET,
-      { expiresIn: "5m" },
-    );
+    const token = jwt.sign({ role: "customer" }, process.env.JWT_SECRET, {
+      expiresIn: "5m",
+    });
     const response = await request(app)
       .get("/api/orders")
       .set("Authorization", `Bearer ${token}`);
@@ -874,11 +867,9 @@ describe("Store API", () => {
       createdProduct = product;
       return { id: 9, ...product };
     };
-    const token = jwt.sign(
-      { role: "manager" },
-      process.env.JWT_SECRET,
-      { expiresIn: "5m" },
-    );
+    const token = jwt.sign({ role: "manager" }, process.env.JWT_SECRET, {
+      expiresIn: "5m",
+    });
 
     try {
       const response = await request(app)
@@ -1000,8 +991,24 @@ describe("Store API", () => {
       unfulfillableEmailStatus: "not_sent",
     };
     const products = new Map([
-      [7, { id: 7, quantity: 3, inventoryDeductionIds: [], inventoryRestockIds: [] }],
-      [9, { id: 9, quantity: 1, inventoryDeductionIds: [], inventoryRestockIds: [] }],
+      [
+        7,
+        {
+          id: 7,
+          quantity: 3,
+          inventoryDeductionIds: [],
+          inventoryRestockIds: [],
+        },
+      ],
+      [
+        9,
+        {
+          id: 9,
+          quantity: 1,
+          inventoryDeductionIds: [],
+          inventoryRestockIds: [],
+        },
+      ],
     ]);
     let markPaidAttempts = 0;
 
@@ -1278,10 +1285,8 @@ describe("Store API", () => {
       orderModel.claimConfirmationEmail = originals.claimConfirmationEmail;
       orderModel.markConfirmationEmailSent =
         originals.markConfirmationEmailSent;
-      productModel.decrementStockForOrder =
-        originals.decrementStockForOrder;
-      orderEmailService.sendOrderConfirmation =
-        originals.sendOrderConfirmation;
+      productModel.decrementStockForOrder = originals.decrementStockForOrder;
+      orderEmailService.sendOrderConfirmation = originals.sendOrderConfirmation;
     }
   });
 
@@ -1349,7 +1354,11 @@ describe("Store API", () => {
     orderModel.getOrderByStripeSessionId = getOrder;
     productModel.decrementStockForOrder = async (productId) =>
       productId === 7 ? { alreadyDeducted: false } : null;
-    productModel.restoreStockForOrder = async (_productId, _quantity, orderId) => {
+    productModel.restoreStockForOrder = async (
+      _productId,
+      _quantity,
+      orderId,
+    ) => {
       assert.equal(orderId, order.id);
       restoredItems += 1;
       return { alreadyRestored: false };
@@ -1450,8 +1459,7 @@ describe("Store API", () => {
       orderModel.markUnfulfillableEmailSent =
         originals.markUnfulfillableEmailSent;
       orderModel.getOrderById = originals.getOrderById;
-      productModel.decrementStockForOrder =
-        originals.decrementStockForOrder;
+      productModel.decrementStockForOrder = originals.decrementStockForOrder;
       productModel.restoreStockForOrder = originals.restoreStockForOrder;
       stripe.refunds.create = originals.createRefund;
       orderEmailService.sendUnfulfillableOrderEmail =

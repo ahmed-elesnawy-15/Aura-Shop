@@ -19,7 +19,7 @@ const loginLimiter = rateLimit({
 
 const globalLoginFailureLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 20,
+  limit: 100,
   standardHeaders: true,
   legacyHeaders: false,
   keyGenerator: () => "global-login-failures",
