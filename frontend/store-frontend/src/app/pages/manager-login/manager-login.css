@@ -5,10 +5,11 @@
 }
 
 .login-page {
+  box-sizing: border-box;
+  width: 100%;
   min-height: calc(100vh - 80px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  place-items: center;
   padding: 24px;
   background: transparent;
 }

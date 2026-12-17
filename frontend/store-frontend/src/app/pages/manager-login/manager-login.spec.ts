@@ -33,4 +33,8 @@ describe('ManagerLogin', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('starts with an empty email field', () => {
+    expect(component.email).toBe('');
+  });
 });

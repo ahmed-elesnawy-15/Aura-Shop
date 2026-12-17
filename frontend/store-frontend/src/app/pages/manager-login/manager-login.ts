@@ -15,7 +15,7 @@ import { TranslatePipe } from '../../shared/translate.pipe';
   styleUrl: './manager-login.css',
 })
 export class ManagerLogin {
-  email = 'manager@example.com';
+  email = '';
   password = '';
   errorMessage = '';
   isLoading = false;

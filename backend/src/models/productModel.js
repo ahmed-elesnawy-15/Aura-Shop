@@ -141,6 +141,7 @@ async function decrementStockForOrder(id, quantity, orderId) {
     {
       $inc: { quantity: -quantity },
       $addToSet: { inventoryDeductionIds: deductionId },
+      $pull: { inventoryRestockIds: deductionId },
     },
     { returnDocument: "after", runValidators: true },
   ).lean();

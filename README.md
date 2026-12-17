@@ -496,12 +496,18 @@ npm test -- --watch=false
 
 ```bash
 cd frontend/store-frontend
+npx ng build
 npm run build
 ```
 
-The production build generates a temporary environment file from `API_URL`.
-Set it to the absolute backend API URL ending in `/api`; do not edit the
-development environment file for deployment.
+Both commands build without `API_URL` and use the same-origin `/api` fallback.
+Use `API_URL` with `npm run build` when deploying the frontend separately from
+the backend.
+
+The production build uses the same-origin `/api` URL by default. To use a
+separate API host, set `API_URL` to its absolute URL ending in `/api` when
+building; the build generates a temporary environment override. Do not edit
+the development environment file for deployment.
 
 The development server uses:
 
@@ -513,20 +519,32 @@ src/environments/environment.development.ts
 
 ## 📸 Screenshots
 
-Screenshots have not been added to the repository yet.
+### Storefront
+
+The storefront below shows the four products added by the seed script.
+
+<img src="docs/screenshots/home.png" alt="Aura Shop storefront with the seeded product catalog" width="100%">
+
+### Arabic RTL storefront
+
+<img src="docs/screenshots/arabic-rtl.png" alt="Aura Shop storefront in Arabic right-to-left layout" width="100%">
+
+### Manager login
+
+<img src="docs/screenshots/manager-login.png" alt="Aura Shop manager login page" width="100%">
 
 ---
 
 ## 🌐 Production Build API URL
 
 This repository currently documents and supports local development; it does not
-include hosting-provider configuration files. A production Angular build
-requires the build-time `API_URL` environment variable, which points the
-frontend at its API.
+include hosting-provider configuration files. A production Angular build uses
+the same-origin `/api` fallback unless a build-time `API_URL` is provided.
 
-From `frontend/store-frontend`, set `API_URL` to the absolute backend API URL
-including the `/api` path and with no query string, then run `npm run build`.
-For example, in PowerShell:
+From `frontend/store-frontend`, run `npm run build` for same-origin use. To
+point the frontend at a separate backend, set `API_URL` to the absolute HTTP(S)
+backend API URL including the `/api` path and with no query string. For example,
+in PowerShell:
 
 ```powershell
 $env:API_URL = "https://your-backend.example.com/api"

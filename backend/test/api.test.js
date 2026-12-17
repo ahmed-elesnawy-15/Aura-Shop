@@ -950,6 +950,205 @@ describe("Store API", () => {
     assert.equal(response.text, "Invalid Stripe webhook signature.");
   });
 
+  it("restores stock after a failed payment update and an unfulfillable retry", async () => {
+    const stripe = stripeService.getStripeClient();
+    const originals = {
+      constructEvent: stripe.webhooks.constructEvent,
+      refund: stripe.refunds.create,
+      claimInventoryDeduction: orderModel.claimInventoryDeduction,
+      getOrderByStripeSessionId: orderModel.getOrderByStripeSessionId,
+      markOrderPaid: orderModel.markOrderPaid,
+      releaseInventoryDeduction: orderModel.releaseInventoryDeduction,
+      markOrderUnfulfillable: orderModel.markOrderUnfulfillable,
+      claimOrderRefund: orderModel.claimOrderRefund,
+      markOrderRefunded: orderModel.markOrderRefunded,
+      getOrderById: orderModel.getOrderById,
+      claimUnfulfillableEmail: orderModel.claimUnfulfillableEmail,
+      markUnfulfillableEmailSent: orderModel.markUnfulfillableEmailSent,
+      findOneAndUpdate: productModel.Product.findOneAndUpdate,
+      findOne: productModel.Product.findOne,
+      sendUnfulfillableOrderEmail:
+        orderEmailService.sendUnfulfillableOrderEmail,
+    };
+    const order = {
+      id: 44,
+      stripeSessionId: "cs_test_retry_stock",
+      customerName: "Test Customer",
+      email: "customer@example.com",
+      items: [
+        { productId: 7, name: "Available Item", price: 1000, quantity: 1 },
+        { productId: 9, name: "Unavailable Item", price: 2000, quantity: 1 },
+      ],
+      paymentStatus: "pending",
+      fulfillmentStatus: "processing",
+      inventoryDeductionStatus: "pending",
+      refundStatus: "not_required",
+      unfulfillableEmailStatus: "not_sent",
+    };
+    const products = new Map([
+      [7, { id: 7, quantity: 3, inventoryDeductionIds: [], inventoryRestockIds: [] }],
+      [9, { id: 9, quantity: 1, inventoryDeductionIds: [], inventoryRestockIds: [] }],
+    ]);
+    let markPaidAttempts = 0;
+
+    const getOrder = async () => ({ ...order, items: order.items });
+    stripe.webhooks.constructEvent = () => ({
+      type: "checkout.session.completed",
+      data: {
+        object: {
+          id: order.stripeSessionId,
+          payment_status: "paid",
+          payment_intent: "pi_test_retry_stock",
+        },
+      },
+    });
+    stripe.refunds.create = async () => ({ id: "re_test_retry_stock" });
+    orderModel.claimInventoryDeduction = async () => {
+      if (order.inventoryDeductionStatus !== "pending") {
+        return null;
+      }
+
+      order.inventoryDeductionStatus = "processing";
+      return getOrder();
+    };
+    orderModel.getOrderByStripeSessionId = getOrder;
+    orderModel.markOrderPaid = async () => {
+      markPaidAttempts += 1;
+      if (markPaidAttempts === 1) {
+        throw new Error("Temporary order update failure");
+      }
+
+      order.paymentStatus = "paid";
+      order.inventoryDeductionStatus = "deducted";
+      return getOrder();
+    };
+    orderModel.releaseInventoryDeduction = async () => {
+      order.inventoryDeductionStatus = "pending";
+      return getOrder();
+    };
+    orderModel.markOrderUnfulfillable = async (
+      _sessionId,
+      paymentIntentId,
+      items,
+    ) => {
+      Object.assign(order, {
+        paymentStatus: "paid",
+        stripePaymentIntentId: paymentIntentId,
+        inventoryDeductionStatus: "unavailable",
+        fulfillmentStatus: "unfulfillable",
+        unfulfillableItems: items,
+        refundStatus: "pending",
+      });
+      return getOrder();
+    };
+    orderModel.claimOrderRefund = async () =>
+      order.refundStatus === "pending" ? getOrder() : null;
+    orderModel.markOrderRefunded = async (_id, refundId) => {
+      order.refundStatus = "refunded";
+      order.refundId = refundId;
+      return getOrder();
+    };
+    orderModel.getOrderById = getOrder;
+    orderModel.claimUnfulfillableEmail = async () =>
+      order.unfulfillableEmailStatus === "not_sent" ? getOrder() : null;
+    orderModel.markUnfulfillableEmailSent = async () => {
+      order.unfulfillableEmailStatus = "sent";
+    };
+    productModel.Product.findOneAndUpdate = (filter, update) => ({
+      lean: async () => {
+        const product = products.get(filter.id);
+        if (
+          !product ||
+          (filter.quantity && product.quantity < filter.quantity.$gte) ||
+          (filter.inventoryDeductionIds &&
+            product.inventoryDeductionIds.includes(
+              filter.inventoryDeductionIds.$ne,
+            )) ||
+          (filter.inventoryRestockIds &&
+            product.inventoryRestockIds.includes(
+              filter.inventoryRestockIds.$ne,
+            ))
+        ) {
+          return null;
+        }
+
+        product.quantity += update.$inc.quantity;
+        for (const [field, value] of Object.entries(update.$addToSet || {})) {
+          if (!product[field].includes(value)) {
+            product[field].push(value);
+          }
+        }
+        for (const [field, value] of Object.entries(update.$pull || {})) {
+          product[field] = product[field].filter((item) => item !== value);
+        }
+        return { ...product };
+      },
+    });
+    productModel.Product.findOne = (filter) => ({
+      select() {
+        return this;
+      },
+      lean: async () => {
+        const product = products.get(filter.id);
+        if (
+          !product ||
+          (filter.inventoryDeductionIds &&
+            !product.inventoryDeductionIds.includes(
+              filter.inventoryDeductionIds,
+            ))
+        ) {
+          return null;
+        }
+
+        return { id: product.id };
+      },
+    });
+    orderEmailService.sendUnfulfillableOrderEmail = async () => {};
+
+    try {
+      const firstAttempt = await request(app)
+        .post("/api/orders/stripe-webhook")
+        .set("Content-Type", "application/json")
+        .send("{}");
+
+      assert.equal(firstAttempt.status, 500);
+      assert.equal(products.get(7).quantity, 3);
+      assert.equal(products.get(9).quantity, 1);
+
+      products.get(9).quantity = 0;
+      const retry = await request(app)
+        .post("/api/orders/stripe-webhook")
+        .set("Content-Type", "application/json")
+        .send("{}");
+
+      assert.equal(retry.status, 200);
+      assert.equal(order.fulfillmentStatus, "unfulfillable");
+      assert.equal(order.refundStatus, "refunded");
+      assert.equal(products.get(7).quantity, 3);
+      assert.equal(products.get(9).quantity, 0);
+    } finally {
+      stripe.webhooks.constructEvent = originals.constructEvent;
+      stripe.refunds.create = originals.refund;
+      orderModel.claimInventoryDeduction = originals.claimInventoryDeduction;
+      orderModel.getOrderByStripeSessionId =
+        originals.getOrderByStripeSessionId;
+      orderModel.markOrderPaid = originals.markOrderPaid;
+      orderModel.releaseInventoryDeduction =
+        originals.releaseInventoryDeduction;
+      orderModel.markOrderUnfulfillable = originals.markOrderUnfulfillable;
+      orderModel.claimOrderRefund = originals.claimOrderRefund;
+      orderModel.markOrderRefunded = originals.markOrderRefunded;
+      orderModel.getOrderById = originals.getOrderById;
+      orderModel.claimUnfulfillableEmail = originals.claimUnfulfillableEmail;
+      orderModel.markUnfulfillableEmailSent =
+        originals.markUnfulfillableEmailSent;
+      productModel.Product.findOneAndUpdate = originals.findOneAndUpdate;
+      productModel.Product.findOne = originals.findOne;
+      orderEmailService.sendUnfulfillableOrderEmail =
+        originals.sendUnfulfillableOrderEmail;
+    }
+  });
+
   it("does not double-deduct or double-email concurrent and duplicate paid webhooks", async () => {
     const stripe = stripeService.getStripeClient();
     const originals = {
