@@ -47,6 +47,8 @@ export interface OrderResponse {
 export interface PaymentStatusResponse {
   success: boolean;
   paymentStatus: 'pending' | 'paid' | 'failed' | 'not_required';
+  fulfillmentStatus?: 'processing' | 'shipped' | 'delivered' | 'cancelled' | 'unfulfillable';
+  refundStatus?: 'not_required' | 'pending' | 'processing' | 'refunded' | 'failed';
 }
 
 @Injectable({

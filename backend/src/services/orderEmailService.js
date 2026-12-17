@@ -148,4 +148,48 @@ async function sendOrderConfirmation(order) {
   });
 }
 
-module.exports = { sendOrderConfirmation };
+async function sendUnfulfillableOrderEmail(order) {
+  const unavailableItems = order.unfulfillableItems
+    .map((item) => `${item.name} x ${item.quantity}`)
+    .join("\n");
+  const refundMessage =
+    order.refundStatus === "refunded"
+      ? "A refund has been issued to your original payment method. Your bank may take several days to post it."
+      : "We are arranging a refund to your original payment method. Our team will follow up if we need anything from you.";
+
+  await transporter.sendMail({
+    from: process.env.SMTP_FROM || "Store <store@localhost>",
+    to: order.email,
+    subject: `Important update about order #${order.id}`,
+    text: [
+      `Hello ${order.customerName},`,
+      "",
+      `Your payment for order #${order.id} was captured, but we could not fulfill the following item(s) because stock is unavailable:`,
+      unavailableItems,
+      "",
+      refundMessage,
+      "",
+      "We apologize for the inconvenience.",
+      "Store",
+    ].join("\n"),
+    html: `<!doctype html>
+      <html lang="en">
+        <head><meta charset="utf-8"><title>Order update</title></head>
+        <body style="font-family:Arial,Helvetica,sans-serif;color:#1f2937;line-height:1.6;">
+          <h1>Important update about order #${order.id}</h1>
+          <p>Hello ${escapeHtml(order.customerName)},</p>
+          <p>Your payment was captured, but we could not fulfill these item(s) because stock is unavailable:</p>
+          <ul>${order.unfulfillableItems
+            .map(
+              (item) =>
+                `<li>${escapeHtml(item.name)} × ${item.quantity}</li>`,
+            )
+            .join("")}</ul>
+          <p>${escapeHtml(refundMessage)}</p>
+          <p>We apologize for the inconvenience.</p>
+        </body>
+      </html>`,
+  });
+}
+
+module.exports = { sendOrderConfirmation, sendUnfulfillableOrderEmail };

@@ -8,6 +8,8 @@ const categoryRoutes = require("./routes/categoryRoutes");
 const authRoutes = require("./routes/authRoutes");
 const orderController = require("./controllers/orderController");
 
+app.set("trust proxy", 1);
+
 app.use(
   helmet(),
 );

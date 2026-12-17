@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
 const crypto = require("node:crypto");
+const MONEY_MIGRATION_VERSION = "money-to-cents-v1";
 
 const productSchema = new mongoose.Schema(
   {
@@ -17,6 +18,8 @@ const productSchema = new mongoose.Schema(
     imageData: { type: String, required: true },
     imageVersion: { type: String, default: "0" },
     moneyMigrationVersion: { type: String, select: false },
+    inventoryDeductionIds: { type: [String], default: [], select: false },
+    inventoryRestockIds: { type: [String], default: [], select: false },
   },
   { collection: "products", versionKey: false },
 );
@@ -74,6 +77,7 @@ async function createProduct(productData) {
   const latestProduct = await Product.findOne().sort({ id: -1 }).select("id").lean();
   const product = await Product.create({
     ...productData,
+    moneyMigrationVersion: MONEY_MIGRATION_VERSION,
     imageVersion: getImageVersion(productData.imageData),
     id: latestProduct ? latestProduct.id + 1 : 1,
   });
@@ -126,6 +130,69 @@ async function incrementStock(id, quantity) {
   );
 }
 
+async function decrementStockForOrder(id, quantity, orderId) {
+  const deductionId = String(orderId);
+  const updatedProduct = await Product.findOneAndUpdate(
+    {
+      id: Number(id),
+      quantity: { $gte: quantity },
+      inventoryDeductionIds: { $ne: deductionId },
+    },
+    {
+      $inc: { quantity: -quantity },
+      $addToSet: { inventoryDeductionIds: deductionId },
+    },
+    { returnDocument: "after", runValidators: true },
+  ).lean();
+
+  if (updatedProduct) {
+    return { product: withoutMongoId(updatedProduct), alreadyDeducted: false };
+  }
+
+  const existingDeduction = await Product.findOne({
+    id: Number(id),
+    inventoryDeductionIds: deductionId,
+  })
+    .select("id")
+    .lean();
+
+  if (existingDeduction) {
+    return { product: withoutMongoId(existingDeduction), alreadyDeducted: true };
+  }
+
+  return null;
+}
+
+async function restoreStockForOrder(id, quantity, orderId) {
+  const deductionId = String(orderId);
+  const restoredProduct = await Product.findOneAndUpdate(
+    {
+      id: Number(id),
+      inventoryRestockIds: { $ne: deductionId },
+    },
+    {
+      $inc: { quantity },
+      $pull: { inventoryDeductionIds: deductionId },
+      $addToSet: { inventoryRestockIds: deductionId },
+    },
+    { returnDocument: "after", runValidators: true },
+  ).lean();
+
+  if (restoredProduct) {
+    return { product: withoutMongoId(restoredProduct), alreadyRestored: false };
+  }
+
+  const existingProduct = await Product.findOne({ id: Number(id) })
+    .select("id")
+    .lean();
+
+  if (existingProduct) {
+    return { product: withoutMongoId(existingProduct), alreadyRestored: true };
+  }
+
+  return null;
+}
+
 module.exports = {
   Product,
   getAllProducts,
@@ -138,4 +205,6 @@ module.exports = {
   deleteProduct,
   decrementStock,
   incrementStock,
+  decrementStockForOrder,
+  restoreStockForOrder,
 };

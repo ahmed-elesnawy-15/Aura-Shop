@@ -1,6 +1,6 @@
 
 const express = require("express");
-const { rateLimit } = require("express-rate-limit");
+const { ipKeyGenerator, rateLimit } = require("express-rate-limit");
 const orderController = require("../controllers/orderController");
 const authMiddleware = require("../middleware/authMiddleware");
 
@@ -11,6 +11,7 @@ const createOrderLimiter = rateLimit({
   limit: 10,
   standardHeaders: true,
   legacyHeaders: false,
+  keyGenerator: (req) => ipKeyGenerator(req.ip || req.socket.remoteAddress),
   message: {
     success: false,
     message: "Too many checkout attempts. Please try again later.",
@@ -29,6 +30,24 @@ router.patch(
   "/:id/status",
   authMiddleware,
   orderController.updateOrderStatus
+);
+
+router.post(
+  "/:id/refund/retry",
+  authMiddleware,
+  orderController.retryOrderRefund
+);
+
+router.post(
+  "/:id/restock/retry",
+  authMiddleware,
+  orderController.retryOrderRestock
+);
+
+router.post(
+  "/:id/notification/retry",
+  authMiddleware,
+  orderController.retryUnfulfillableNotification
 );
 
 router.patch(

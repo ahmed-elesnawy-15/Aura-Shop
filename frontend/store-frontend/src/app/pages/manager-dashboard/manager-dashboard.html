@@ -61,6 +61,11 @@
         <p>{{ 'Cancelled' | translate }}</p>
         <h2>{{ cancelledOrders }}</h2>
       </article>
+
+      <article class="stat-card needs-action-stat">
+        <p>{{ 'Needs Action' | translate }}</p>
+        <h2>{{ needsActionOrders }}</h2>
+      </article>
     </section>
 
     <section class="orders-section">
@@ -107,26 +112,75 @@
                   <td>{{ order.phone }}</td>
                   <td>{{ order.totalPrice | localizedCurrency }}</td>
                   <td>
-                    <span
-                      class="status-badge"
-                      [class.opened]="order.fulfillmentStatus === 'processing'"
-                      [class.shipped]="order.fulfillmentStatus === 'shipped'"
-                      [class.closed]="order.fulfillmentStatus === 'delivered'"
-                      [class.cancelled]="order.fulfillmentStatus === 'cancelled'"
-                    >
-                      {{ order.fulfillmentStatus | translate }}
-                    </span>
-                    <select
-                      [ngModel]="order.fulfillmentStatus"
-                      (ngModelChange)="updateStatus(order, $event)"
-                      [disabled]="updatingOrderId === order.id"
-                      [attr.aria-label]="'Update fulfillment status' | translate"
-                    >
-                      <option value="processing">{{ 'Processing' | translate }}</option>
-                      <option value="shipped">{{ 'Shipped' | translate }}</option>
-                      <option value="delivered">{{ 'Delivered' | translate }}</option>
-                      <option value="cancelled">{{ 'Cancelled' | translate }}</option>
-                    </select>
+                    @if (order.fulfillmentStatus === 'unfulfillable') {
+                      <span class="status-badge unfulfillable">
+                        {{ 'Paid, stock unavailable' | translate }}
+                      </span>
+                      <strong class="action-flag">{{ 'Needs Action' | translate }}</strong>
+                      @for (item of order.unfulfillableItems; track item.productId) {
+                        <p class="unfulfillable-item">{{ item.name | translate }} × {{ item.quantity }}</p>
+                      }
+                    } @else {
+                      <span
+                        class="status-badge"
+                        [class.opened]="order.fulfillmentStatus === 'processing'"
+                        [class.shipped]="order.fulfillmentStatus === 'shipped'"
+                        [class.closed]="order.fulfillmentStatus === 'delivered'"
+                        [class.cancelled]="order.fulfillmentStatus === 'cancelled'"
+                      >
+                        {{ order.fulfillmentStatus | translate }}
+                      </span>
+                      <select
+                        [ngModel]="order.fulfillmentStatus"
+                        (ngModelChange)="updateStatus(order, $event)"
+                        [disabled]="updatingOrderId === order.id"
+                        [attr.aria-label]="'Update fulfillment status' | translate"
+                      >
+                        <option value="processing">{{ 'Processing' | translate }}</option>
+                        <option value="shipped">{{ 'Shipped' | translate }}</option>
+                        <option value="delivered">{{ 'Delivered' | translate }}</option>
+                        <option value="cancelled">{{ 'Cancelled' | translate }}</option>
+                      </select>
+                    }
+
+                    @if (order.refundStatus === 'pending' || order.refundStatus === 'failed') {
+                      <p class="action-flag">
+                        {{ (order.refundStatus === 'failed' ? 'Refund failed' : 'Refund needed') | translate }}
+                      </p>
+                      <button
+                        type="button"
+                        (click)="retryRefund(order)"
+                        [disabled]="refundingOrderId === order.id"
+                      >
+                        {{ (refundingOrderId === order.id ? 'Working...' : (order.refundStatus === 'failed' ? 'Retry Refund' : 'Issue Refund')) | translate }}
+                      </button>
+                    } @else if (order.refundStatus === 'processing') {
+                      <p class="action-flag">{{ 'Refund processing' | translate }}</p>
+                    } @else if (order.refundStatus === 'refunded') {
+                      <p class="refunded-flag">{{ 'Refunded' | translate }}</p>
+                    }
+
+                    @if (order.unfulfillableEmailStatus === 'failed') {
+                      <p class="status-error">{{ 'Customer email failed' | translate }}</p>
+                      <button
+                        type="button"
+                        (click)="retryUnfulfillableNotification(order)"
+                        [disabled]="notifyingOrderId === order.id"
+                      >
+                        {{ (notifyingOrderId === order.id ? 'Working...' : 'Retry Customer Email') | translate }}
+                      </button>
+                    }
+
+                    @if (order.inventoryDeductionStatus === 'restock_failed') {
+                      <p class="status-error">{{ 'Restock failed' | translate }}</p>
+                      <button
+                        type="button"
+                        (click)="retryRestock(order)"
+                        [disabled]="restockingOrderId === order.id"
+                      >
+                        {{ (restockingOrderId === order.id ? 'Working...' : 'Retry Restock') | translate }}
+                      </button>
+                    }
                   </td>
                   <td>
                     <span
@@ -178,6 +232,12 @@
       <h3>{{ 'Order Information' | translate }}</h3>
       <p><strong>{{ 'Fulfillment Status' | translate }}:</strong> {{ order.fulfillmentStatus | translate }}</p>
       <p><strong>{{ 'Payment' | translate }}:</strong> {{ order.paymentStatus | translate }}</p>
+      @if (order.refundStatus !== 'not_required') {
+        <p><strong>{{ 'Refund' | translate }}:</strong> {{ order.refundStatus | translate }}</p>
+      }
+      @if (order.inventoryDeductionStatus === 'unavailable') {
+        <p class="status-error">{{ 'Paid, stock unavailable' | translate }}</p>
+      }
       <p><strong>{{ 'Customer Notes' | translate }}:</strong> {{ order.notes || ('No notes provided' | translate) }}</p>
       <p><strong>{{ 'Created' | translate }}:</strong> {{ order.createdAt | localizedDate }}</p>
 

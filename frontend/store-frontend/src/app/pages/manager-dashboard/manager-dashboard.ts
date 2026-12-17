@@ -35,6 +35,9 @@ export class ManagerDashboard implements OnInit {
   errorMessage = '';
   statusUpdateError = '';
   updatingOrderId: number | null = null;
+  refundingOrderId: number | null = null;
+  restockingOrderId: number | null = null;
+  notifyingOrderId: number | null = null;
   selectedOrder: ManagerOrder | null = null;
   managerNotes = '';
   savingNotes = false;
@@ -109,6 +112,81 @@ export class ManagerDashboard implements OnInit {
       });
   }
 
+  retryRefund(order: ManagerOrder): void {
+    if (this.refundingOrderId !== null) {
+      return;
+    }
+
+    this.statusUpdateError = '';
+    this.refundingOrderId = order.id;
+    this.orderService.retryRefund(order.id).subscribe({
+      next: (response) => {
+        Object.assign(order, response.data);
+        if (this.selectedOrder?.id === order.id) {
+          this.selectedOrder = response.data;
+        }
+        this.refundingOrderId = null;
+        this.cdr.detectChanges();
+      },
+      error: (error) => {
+        console.error('Error retrying order refund:', error);
+        this.statusUpdateError = 'Could not retry the refund.';
+        this.refundingOrderId = null;
+        this.cdr.detectChanges();
+      },
+    });
+  }
+
+  retryRestock(order: ManagerOrder): void {
+    if (this.restockingOrderId !== null) {
+      return;
+    }
+
+    this.statusUpdateError = '';
+    this.restockingOrderId = order.id;
+    this.orderService.retryRestock(order.id).subscribe({
+      next: (response) => {
+        Object.assign(order, response.data);
+        if (this.selectedOrder?.id === order.id) {
+          this.selectedOrder = response.data;
+        }
+        this.restockingOrderId = null;
+        this.cdr.detectChanges();
+      },
+      error: (error) => {
+        console.error('Error retrying order restock:', error);
+        this.statusUpdateError = 'Could not restock the order.';
+        this.restockingOrderId = null;
+        this.cdr.detectChanges();
+      },
+    });
+  }
+
+  retryUnfulfillableNotification(order: ManagerOrder): void {
+    if (this.notifyingOrderId !== null) {
+      return;
+    }
+
+    this.statusUpdateError = '';
+    this.notifyingOrderId = order.id;
+    this.orderService.retryUnfulfillableNotification(order.id).subscribe({
+      next: (response) => {
+        Object.assign(order, response.data);
+        if (this.selectedOrder?.id === order.id) {
+          this.selectedOrder = response.data;
+        }
+        this.notifyingOrderId = null;
+        this.cdr.detectChanges();
+      },
+      error: (error) => {
+        console.error('Error retrying order notification:', error);
+        this.statusUpdateError = 'Could not retry the order notification.';
+        this.notifyingOrderId = null;
+        this.cdr.detectChanges();
+      },
+    });
+  }
+
   get totalOrders(): number {
     return this.orders.length;
   }
@@ -134,6 +212,17 @@ export class ManagerDashboard implements OnInit {
   get cancelledOrders(): number {
     return this.orders.filter(
       (order) => order.fulfillmentStatus === 'cancelled',
+    ).length;
+  }
+
+  get needsActionOrders(): number {
+    return this.orders.filter(
+      (order) =>
+        order.fulfillmentStatus === 'unfulfillable' ||
+        order.refundStatus === 'pending' ||
+        order.refundStatus === 'failed' ||
+        order.inventoryDeductionStatus === 'restock_failed' ||
+        order.unfulfillableEmailStatus === 'failed',
     ).length;
   }
 

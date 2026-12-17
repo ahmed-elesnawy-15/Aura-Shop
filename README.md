@@ -58,6 +58,8 @@ The project demonstrates practical software engineering concepts, including REST
   - Delivered
   - Cancelled
 - Payment status managed independently from fulfillment status.
+- Paid orders with unavailable stock are flagged for manager action, the customer is emailed, and an automatic refund is attempted.
+- Cancelling a paid order restores stock exactly once and queues an explicit manager refund action.
 
 ### 📧 Email Notifications
 - Automated order-confirmation emails.
@@ -295,13 +297,7 @@ To populate the database with sample categories and products:
 npm run seed
 ```
 
-The seed command is safe to rerun. It adds missing sample categories and products without replacing existing products.
-
-Sample product images use the following asset:
-
-```text
-frontend/store-frontend/public/home-editorial.jpg
-```
+The seed command is safe to rerun. It adds missing sample categories and products without replacing existing products. Each sample product uses its own image under `frontend/store-frontend/public/products/`.
 
 ### 8. Start the Backend Server
 
@@ -450,8 +446,9 @@ Important behavior:
 - Stripe controls payment status through payment events.
 - Managers control fulfillment status.
 - Updating fulfillment status does not automatically modify payment status.
-- Marking an order as cancelled does not automatically issue a Stripe refund.
+- Cancelling a paid order restores its stock once and sets its refund status to `pending`; a manager must issue or retry the refund from the Orders page.
 - Existing orders without a fulfillment status are displayed as `Processing`.
+- If Stripe captures payment but stock can no longer be fulfilled, the order is marked `unfulfillable`, its refund is attempted automatically, and the customer is emailed. A failed refund remains flagged for retry from the manager Orders page. Review the unavailable item, confirm the refund state, and contact the customer if the automated email or refund failed.
 
 ---
 
@@ -502,11 +499,9 @@ cd frontend/store-frontend
 npm run build
 ```
 
-The production build uses:
-
-```text
-src/environments/environment.ts
-```
+The production build generates a temporary environment file from `API_URL`.
+Set it to the absolute backend API URL ending in `/api`; do not edit the
+development environment file for deployment.
 
 The development server uses:
 
@@ -514,69 +509,35 @@ The development server uses:
 src/environments/environment.development.ts
 ```
 
-Configure the production `apiUrl` to point to the deployed backend API.
-
 ---
 
 ## 📸 Screenshots
 
-Application screenshots will be added here to demonstrate the main interfaces and functionality.
-
-Suggested screenshots:
-
-| Screenshot | Description |
-|---|---|
-| Home Page | Storefront and product catalog |
-| Product Details | Individual product information |
-| Shopping Cart | Selected products and subtotal |
-| Checkout | Order summary before Stripe redirection |
-| Manager Orders | Order management dashboard |
-| Arabic Interface | Arabic language and RTL layout |
-
-Recommended screenshot locations:
-
-```text
-docs/
-└── screenshots/
-    ├── home.png
-    ├── product-details.png
-    ├── cart.png
-    ├── checkout.png
-    ├── manager-orders.png
-    └── arabic-rtl.png
-```
-
-Use fictional customer information in screenshots. Never expose real credentials, personal customer information, or payment details.
+Screenshots have not been added to the repository yet.
 
 ---
 
-## 🚀 Deployment
+## 🌐 Production Build API URL
 
-The application is designed to use separate hosting services for the frontend, backend, and database.
+This repository currently documents and supports local development; it does not
+include hosting-provider configuration files. A production Angular build
+requires the build-time `API_URL` environment variable, which points the
+frontend at its API.
 
-| Component | Suggested Platform |
-|---|---|
-| Frontend | Vercel |
-| Backend | Render |
-| Database | MongoDB Atlas |
-| Payment Processing | Stripe |
-| Email Delivery | SMTP Provider |
+From `frontend/store-frontend`, set `API_URL` to the absolute backend API URL
+including the `/api` path and with no query string, then run `npm run build`.
+For example, in PowerShell:
 
-### Production Configuration Checklist
+```powershell
+$env:API_URL = "https://your-backend.example.com/api"
+npm run build
+```
 
-Before deploying:
-
-- Configure MongoDB Atlas and its connection string.
-- Set backend environment variables through the hosting provider.
-- Configure the Angular production API URL.
-- Set `FRONTEND_URL` to the deployed frontend origin.
-- Configure CORS for the production frontend domain.
-- Configure Stripe test or live credentials as appropriate.
-- Register the production Stripe webhook endpoint.
-- Configure a production SMTP provider.
-- Verify authentication, checkout, order management, and email functionality.
-
-**Live Demo:** Coming Soon.
+Set the same `API_URL` in any build environment used to create the production
+bundle. The backend CORS origin must match the frontend origin, and
+`FRONTEND_URL`, MongoDB, Stripe webhook, and SMTP settings must be configured
+separately. The Express app trusts one reverse-proxy hop; the setting in
+`backend/src/app.js` must match the actual network path.
 
 ---
 
@@ -609,7 +570,7 @@ This project demonstrates practical experience in:
 - Webhook-based payment event handling.
 - Order fulfillment management.
 - SMTP email integration.
-- Application configuration and deployment preparation.
+- Local application configuration.
 
 ---
 

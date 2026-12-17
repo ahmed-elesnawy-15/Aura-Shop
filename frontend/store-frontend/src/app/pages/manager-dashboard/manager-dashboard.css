@@ -90,7 +90,7 @@
 
 .stats {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 20px;
   margin: 30px 0;
 }
@@ -167,6 +167,24 @@ th {
 .status-badge.cancelled {
   background: #fee2e2;
   color: #b91c1c;
+}
+
+.status-badge.unfulfillable {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.action-flag,
+.status-error,
+.needs-action-stat h2 {
+  color: #b91c1c;
+}
+
+.action-flag,
+.refunded-flag,
+.unfulfillable-item {
+  display: block;
+  margin: 8px 0;
 }
 
 .status-error {

@@ -12,6 +12,7 @@ node_modules/
 dist/
 .angular/
 coverage/
+frontend/store-frontend/src/environments/environment.production.generated.ts
 
 # Logs
 *.log

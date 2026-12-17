@@ -131,6 +131,12 @@
       @if (errorMessage) {
         <p class="error-message" role="alert">{{ errorMessage | translate }}</p>
       }
+      @if (outOfStockItemName) {
+        <p class="error-message" role="alert">
+          {{ 'Out of stock item:' | translate }}
+          <strong>{{ outOfStockItemName | translate }}</strong>
+        </p>
+      }
     </form>
   </section>
 </main>

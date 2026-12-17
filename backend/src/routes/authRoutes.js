@@ -1,6 +1,6 @@
 
 const express = require("express");
-const { rateLimit } = require("express-rate-limit");
+const { ipKeyGenerator, rateLimit } = require("express-rate-limit");
 const authController = require("../controllers/authController");
 
 const router = express.Router();
@@ -10,6 +10,7 @@ const loginLimiter = rateLimit({
   limit: 5,
   standardHeaders: true,
   legacyHeaders: false,
+  keyGenerator: (req) => ipKeyGenerator(req.ip || req.socket.remoteAddress),
   message: {
     success: false,
     message: "Too many login attempts. Please try again later.",

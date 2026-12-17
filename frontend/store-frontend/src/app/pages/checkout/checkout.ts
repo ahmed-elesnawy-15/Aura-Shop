@@ -33,6 +33,7 @@ export class Checkout implements OnInit {
   pricingLoading = false;
   pricingReady = false;
   priceChangedMessage = '';
+  outOfStockItemName = '';
 
   constructor(
     private cartService: CartService,
@@ -72,7 +73,17 @@ export class Checkout implements OnInit {
         if (response.paymentStatus === 'paid') {
           this.cartService.saveCart([]);
           this.loadCart();
-          this.message = 'Payment successful. Your order is confirmed.';
+          if (response.fulfillmentStatus === 'unfulfillable') {
+            this.message =
+              response.refundStatus === 'refunded'
+                ? 'Your payment was refunded because an item was out of stock.'
+                : response.refundStatus === 'failed'
+                  ? 'Payment was captured, but the refund could not be completed yet.'
+                  : 'Payment was captured, but an item was unavailable. A refund is being processed.';
+            this.messageIsWarning = true;
+          } else {
+            this.message = 'Payment successful. Your order is confirmed.';
+          }
         } else if (response.paymentStatus === 'pending') {
           this.message = 'Your payment is still processing. Your cart has not been cleared.';
           this.messageIsWarning = true;
@@ -171,9 +182,10 @@ export class Checkout implements OnInit {
             },
             error: (error) => {
               console.error('Error refreshing checkout prices:', error);
-              this.errorMessage =
-                error.error?.message ||
-                'Could not refresh prices. Please try again.';
+              this.handleCheckoutError(
+                error,
+                'Could not refresh prices. Please try again.',
+              );
               this.pricingLoading = false;
               this.cdr.detectChanges();
             },
@@ -192,6 +204,7 @@ export class Checkout implements OnInit {
   placeOrder(): void {
     this.message = '';
     this.errorMessage = '';
+    this.outOfStockItemName = '';
     this.messageIsWarning = false;
 
     if (this.submitting) {
@@ -241,17 +254,40 @@ export class Checkout implements OnInit {
 
         this.submitting = false;
 
-        if (error.status === 409) {
-          this.priceChangedMessage =
-            'A product price changed. Review the updated total before continuing.';
-          this.refreshCartPrices(false);
-        } else {
-          this.errorMessage =
-            error.error?.message || 'Could not start checkout. Please try again.';
-        }
+        this.handleCheckoutError(
+          error,
+          'Could not start checkout. Please try again.',
+        );
 
         this.cdr.detectChanges();
       },
     });
+  }
+
+  private handleCheckoutError(error: {
+    error?: {
+      code?: string;
+      message?: string;
+      items?: { name?: string }[];
+    };
+  }, fallback: string): void {
+    this.priceChangedMessage = '';
+    this.outOfStockItemName = '';
+
+    if (error.error?.code === 'PRICE_CHANGED') {
+      this.priceChangedMessage =
+        error.error.message ||
+        'A product price changed. Review the updated total before continuing.';
+      this.refreshCartPrices(false);
+      return;
+    }
+
+    if (error.error?.code === 'OUT_OF_STOCK') {
+      this.outOfStockItemName = error.error.items?.[0]?.name || '';
+      this.errorMessage = 'This item is out of stock. Adjust the quantity in your cart.';
+      return;
+    }
+
+    this.errorMessage = error.error?.message || fallback;
   }
 }

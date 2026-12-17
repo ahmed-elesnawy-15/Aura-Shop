@@ -17,6 +17,8 @@ export type FulfillmentStatus =
   | 'delivered'
   | 'cancelled';
 
+export type OrderFulfillmentStatus = FulfillmentStatus | 'unfulfillable';
+
 export interface ManagerOrder {
   id: number;
   customerName: string;
@@ -27,7 +29,20 @@ export interface ManagerOrder {
   managerNotes: string[];
   items: OrderItem[];
   totalPrice: number;
-  fulfillmentStatus: FulfillmentStatus;
+  fulfillmentStatus: OrderFulfillmentStatus;
+  inventoryDeductionStatus:
+    | 'pending'
+    | 'processing'
+    | 'deducted'
+    | 'unavailable'
+    | 'restocking'
+    | 'restocked'
+    | 'restock_failed';
+  unfulfillableItems: { productId: number; name: string; quantity: number }[];
+  unfulfillableEmailStatus: 'not_sent' | 'sending' | 'sent' | 'failed';
+  refundStatus: 'not_required' | 'pending' | 'processing' | 'refunded' | 'failed';
+  refundId: string | null;
+  refundError: string;
   paymentStatus: 'pending' | 'paid' | 'failed' | 'not_required';
   createdAt: string;
 }
@@ -85,6 +100,27 @@ export class ManagerOrderService {
     return this.http.patch<OrderResponse>(
       `${this.apiUrl}/${id}/status`,
       { fulfillmentStatus },
+    );
+  }
+
+  retryRefund(id: number): Observable<OrderResponse> {
+    return this.http.post<OrderResponse>(
+      `${this.apiUrl}/${id}/refund/retry`,
+      {},
+    );
+  }
+
+  retryRestock(id: number): Observable<OrderResponse> {
+    return this.http.post<OrderResponse>(
+      `${this.apiUrl}/${id}/restock/retry`,
+      {},
+    );
+  }
+
+  retryUnfulfillableNotification(id: number): Observable<OrderResponse> {
+    return this.http.post<OrderResponse>(
+      `${this.apiUrl}/${id}/notification/retry`,
+      {},
     );
   }
 

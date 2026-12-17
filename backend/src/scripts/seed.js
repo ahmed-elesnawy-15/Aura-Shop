@@ -27,6 +27,7 @@ const products = [
     price: 2499,
     quantity: 12,
     category: "Accessories",
+    imageFile: "products/everyday-tote.jpg",
   },
   {
     name: "Weekend Layer",
@@ -34,6 +35,7 @@ const products = [
     price: 4599,
     quantity: 8,
     category: "Clothing",
+    imageFile: "products/weekend-layer.jpg",
   },
   {
     name: "Soft Throw",
@@ -41,6 +43,7 @@ const products = [
     price: 3299,
     quantity: 10,
     category: "Home & Living",
+    imageFile: "products/soft-throw.jpg",
   },
   {
     name: "Daily Scarf",
@@ -48,19 +51,13 @@ const products = [
     price: 1899,
     quantity: 15,
     category: "Accessories",
+    imageFile: "products/daily-scarf.jpg",
   },
 ];
 
 async function seed() {
   await connectDatabase();
 
-  const imagePath = path.resolve(
-    __dirname,
-    "../../../frontend/store-frontend/public/home-editorial.jpg",
-  );
-  const imageData = `data:image/jpeg;base64,${(
-    await fs.readFile(imagePath)
-  ).toString("base64")}`;
   const categoryIds = new Map();
   let insertedCategories = 0;
 
@@ -91,11 +88,21 @@ async function seed() {
       continue;
     }
 
-    const { category, ...product } = productData;
+    const { category, imageFile, ...product } = productData;
+    const imagePath = path.resolve(
+      __dirname,
+      "../../../frontend/store-frontend/public",
+      imageFile,
+    );
+    const imageData = `data:image/jpeg;base64,${(
+      await fs.readFile(imagePath)
+    ).toString("base64")}`;
+
     await productModel.createProduct({
       ...product,
       categoryId: categoryIds.get(category),
       imageData,
+      moneyMigrationVersion: "money-to-cents-v1",
     });
     insertedProducts += 1;
   }

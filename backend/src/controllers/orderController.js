@@ -1,6 +1,6 @@
 const orderModel = require("../models/orderModel");
 const productModel = require("../models/productModel");
-const { sendOrderConfirmation } = require("../services/orderEmailService");
+const orderEmailService = require("../services/orderEmailService");
 const parsePagination = require("../utils/pagination");
 const {
   getStripeClient,
@@ -15,11 +15,152 @@ async function sendConfirmationIfNeeded(order) {
   }
 
   try {
-    await sendOrderConfirmation(claimedOrder);
+    await orderEmailService.sendOrderConfirmation(claimedOrder);
     await orderModel.markConfirmationEmailSent(order.id);
   } catch (error) {
     await orderModel.releaseConfirmationEmail(order.id);
     throw error;
+  }
+}
+
+function getPaymentIntentId(session) {
+  return typeof session.payment_intent === "string"
+    ? session.payment_intent
+    : session.payment_intent?.id || null;
+}
+
+async function attemptOrderRefund(id) {
+  const claimedOrder = await orderModel.claimOrderRefund(id);
+
+  if (!claimedOrder) {
+    return orderModel.getOrderById(id);
+  }
+
+  try {
+    let paymentIntentId = claimedOrder.stripePaymentIntentId;
+
+    if (!paymentIntentId && claimedOrder.stripeSessionId) {
+      const session = await getStripeClient().checkout.sessions.retrieve(
+        claimedOrder.stripeSessionId,
+      );
+      paymentIntentId = getPaymentIntentId(session);
+
+      if (paymentIntentId) {
+        await orderModel.setStripePaymentIntentId(id, paymentIntentId);
+      }
+    }
+
+    if (!paymentIntentId) {
+      throw new Error("The Stripe payment intent is not available yet.");
+    }
+
+    const refund = await getStripeClient().refunds.create(
+      {
+        payment_intent: paymentIntentId,
+        metadata: { orderId: String(id) },
+      },
+      { idempotencyKey: `store-order-refund-${id}` },
+    );
+
+    return await orderModel.markOrderRefunded(id, refund.id);
+  } catch (error) {
+    console.error(`Could not refund order ${id}:`, error);
+    return orderModel.releaseOrderRefund(id, error.message);
+  }
+}
+
+async function sendUnfulfillableEmailIfNeeded(order) {
+  const claimedOrder = await orderModel.claimUnfulfillableEmail(order.id);
+
+  if (!claimedOrder) {
+    return;
+  }
+
+  try {
+    await orderEmailService.sendUnfulfillableOrderEmail(order);
+    await orderModel.markUnfulfillableEmailSent(order.id);
+  } catch (error) {
+    console.error(`Could not notify customer for order ${order.id}:`, error);
+    await orderModel.releaseUnfulfillableEmail(order.id);
+  }
+}
+
+async function handleUnfulfillableOrder(order) {
+  let updatedOrder = order;
+
+  try {
+    updatedOrder = (await attemptOrderRefund(order.id)) || updatedOrder;
+  } catch (error) {
+    console.error(`Could not process refund for order ${order.id}:`, error);
+  }
+
+  try {
+    await sendUnfulfillableEmailIfNeeded(updatedOrder);
+  } catch (error) {
+    console.error(`Could not notify customer for order ${order.id}:`, error);
+  }
+
+  return (await orderModel.getOrderById(order.id)) || updatedOrder;
+}
+
+async function restockCancelledOrder(order) {
+  if (
+    order.paymentStatus !== "paid" ||
+    order.fulfillmentStatus !== "cancelled" ||
+    order.inventoryDeductionStatus === "restocked"
+  ) {
+    return order;
+  }
+
+  if (
+    !["deducted", "restocking", "restock_failed"].includes(
+      order.inventoryDeductionStatus,
+    )
+  ) {
+    return order;
+  }
+
+  const claimedOrder = await orderModel.claimOrderRestock(order.id);
+
+  if (!claimedOrder) {
+    return (await orderModel.getOrderById(order.id)) || order;
+  }
+
+  try {
+    for (const item of claimedOrder.items) {
+      const restoredProduct = await productModel.restoreStockForOrder(
+        item.productId,
+        item.quantity,
+        claimedOrder.id,
+      );
+
+      if (!restoredProduct) {
+        throw new Error(
+          `Could not restock product ${item.productId} for order ${order.id}.`,
+        );
+      }
+    }
+
+    return await orderModel.markOrderRestocked(order.id);
+  } catch (error) {
+    await orderModel.failOrderRestock(order.id);
+    throw error;
+  }
+}
+
+async function rollbackInventoryDeductions(order, deductedItems) {
+  for (const item of deductedItems.reverse()) {
+    const restoredProduct = await productModel.restoreStockForOrder(
+      item.productId,
+      item.quantity,
+      order.id,
+    );
+
+    if (!restoredProduct) {
+      console.error(
+        `Could not restore stock for product ${item.productId} in order ${order.id}.`,
+      );
+    }
   }
 }
 
@@ -28,34 +169,69 @@ async function processPaidSession(session, suppressEmailError = false) {
   let paidOrder;
 
   if (!claimedOrder) {
-    paidOrder = await orderModel.getOrderByStripeSessionId(session.id);
-    if (!paidOrder || paidOrder.paymentStatus !== "paid") {
+    const existingOrder = await orderModel.getOrderByStripeSessionId(session.id);
+
+    if (existingOrder?.fulfillmentStatus === "unfulfillable") {
+      return handleUnfulfillableOrder(existingOrder);
+    }
+
+    if (existingOrder?.paymentStatus === "paid") {
+      paidOrder = existingOrder;
+    } else if (existingOrder?.inventoryDeductionStatus === "processing") {
+      if (suppressEmailError) {
+        return existingOrder;
+      }
+
+      throw new Error(
+        `Inventory deduction for order ${existingOrder.id} is already in progress.`,
+      );
+    } else {
       return null;
     }
   } else {
     const decrementedItems = [];
+    const unavailableItems = [];
 
-    try {
-      for (const item of claimedOrder.items) {
-        const updatedProduct = await productModel.decrementStock(
-          item.productId,
-          item.quantity,
-        );
+    for (const item of claimedOrder.items) {
+      const deduction = await productModel.decrementStockForOrder(
+        item.productId,
+        item.quantity,
+        claimedOrder.id,
+      );
 
-        if (!updatedProduct) {
-          throw new Error(
-            `Insufficient stock for product ${item.productId} in order ${claimedOrder.id}.`,
-          );
-        }
-
-        decrementedItems.push(item);
+      if (!deduction) {
+        unavailableItems.push({
+          productId: item.productId,
+          name: item.name,
+          quantity: item.quantity,
+        });
+        continue;
       }
 
+      decrementedItems.push(item);
+    }
+
+    if (unavailableItems.length > 0) {
+      await rollbackInventoryDeductions(claimedOrder, decrementedItems);
+      paidOrder = await orderModel.markOrderUnfulfillable(
+        session.id,
+        getPaymentIntentId(session),
+        unavailableItems,
+      );
+
+      if (!paidOrder) {
+        throw new Error(
+          `Could not record unfulfillable order ${claimedOrder.id}.`,
+        );
+      }
+
+      return handleUnfulfillableOrder(paidOrder);
+    }
+
+    try {
       paidOrder = await orderModel.markOrderPaid(
         session.id,
-        typeof session.payment_intent === "string"
-          ? session.payment_intent
-          : session.payment_intent?.id,
+        getPaymentIntentId(session),
       );
 
       if (!paidOrder) {
@@ -65,19 +241,7 @@ async function processPaidSession(session, suppressEmailError = false) {
       }
     } catch (error) {
       try {
-        for (const item of decrementedItems.reverse()) {
-          const restoredProduct = await productModel.incrementStock(
-            item.productId,
-            item.quantity,
-          );
-
-          if (!restoredProduct) {
-            throw new Error(
-              `Could not restore stock for product ${item.productId} in order ${claimedOrder.id}.`,
-            );
-          }
-        }
-
+        await rollbackInventoryDeductions(claimedOrder, decrementedItems);
         await orderModel.releaseInventoryDeduction(session.id);
       } catch (restoreError) {
         console.error("Could not roll back order inventory:", restoreError);
@@ -174,7 +338,18 @@ async function getPricedItems(items) {
       return {
         error: {
           status: 409,
+          code: "OUT_OF_STOCK",
           message: "The requested product quantity is not available.",
+          items: [
+            {
+              productId: product.id,
+              name: product.name,
+              requestedQuantity: quantity,
+              availableQuantity: Number.isInteger(product.quantity)
+                ? product.quantity
+                : 0,
+            },
+          ],
         },
       };
     }
@@ -198,8 +373,16 @@ async function getPricedItems(items) {
       return {
         error: {
           status: 409,
+          code: "PRICE_CHANGED",
           message:
             "A product price changed. Review the updated total before continuing.",
+          items: [
+            {
+              productId: product.id,
+              name: product.name,
+              currentPrice: priceInCents,
+            },
+          ],
         },
       };
     }
@@ -236,6 +419,8 @@ async function getOrderQuote(req, res) {
     if (quote.error) {
       return res.status(quote.error.status).json({
         success: false,
+        code: quote.error.code,
+        items: quote.error.items || [],
         message: quote.error.message,
       });
     }
@@ -294,6 +479,8 @@ async function createOrder(req, res) {
     if (pricing.error) {
       return res.status(pricing.error.status).json({
         success: false,
+        code: pricing.error.code,
+        items: pricing.error.items || [],
         message: pricing.error.message,
       });
     }
@@ -416,6 +603,8 @@ async function getPaymentStatus(req, res) {
     return res.status(200).json({
       success: true,
       paymentStatus: order.paymentStatus,
+      fulfillmentStatus: order.fulfillmentStatus,
+      refundStatus: order.refundStatus,
     });
   } catch (error) {
     console.error("Error verifying Stripe payment:", error);
@@ -529,7 +718,7 @@ async function updateOrderStatus(req, res) {
       });
     }
 
-    const updatedOrder = await orderModel.updateOrderFulfillmentStatus(
+    let updatedOrder = await orderModel.updateOrderFulfillmentStatus(
       id,
       fulfillmentStatus,
     );
@@ -539,6 +728,10 @@ async function updateOrderStatus(req, res) {
         success: false,
         message: "Order not found.",
       });
+    }
+
+    if (fulfillmentStatus === "cancelled") {
+      updatedOrder = await restockCancelledOrder(updatedOrder);
     }
 
     return res.status(200).json({
@@ -552,6 +745,116 @@ async function updateOrderStatus(req, res) {
     return res.status(500).json({
       success: false,
       message: "Could not update order status.",
+    });
+  }
+}
+
+async function retryOrderRefund(req, res) {
+  try {
+    const order = await orderModel.getOrderById(req.params.id);
+
+    if (!order) {
+      return res.status(404).json({
+        success: false,
+        message: "Order not found.",
+      });
+    }
+
+    if (
+      order.paymentStatus !== "paid" ||
+      !["cancelled", "unfulfillable"].includes(order.fulfillmentStatus)
+    ) {
+      return res.status(409).json({
+        success: false,
+        message: "A refund is not available for this order.",
+      });
+    }
+
+    let updatedOrder = await attemptOrderRefund(order.id);
+
+    if (order.fulfillmentStatus === "unfulfillable") {
+      await sendUnfulfillableEmailIfNeeded(updatedOrder || order);
+      updatedOrder =
+        (await orderModel.getOrderById(order.id)) || updatedOrder || order;
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Refund status checked.",
+      data: updatedOrder || order,
+    });
+  } catch (error) {
+    console.error("Error retrying order refund:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Could not retry the refund.",
+    });
+  }
+}
+
+async function retryOrderRestock(req, res) {
+  try {
+    const order = await orderModel.getOrderById(req.params.id);
+
+    if (!order) {
+      return res.status(404).json({
+        success: false,
+        message: "Order not found.",
+      });
+    }
+
+    if (order.fulfillmentStatus !== "cancelled") {
+      return res.status(409).json({
+        success: false,
+        message: "Only cancelled orders can be restocked.",
+      });
+    }
+
+    const updatedOrder = await restockCancelledOrder(order);
+
+    return res.status(200).json({
+      success: true,
+      message: "Order stock status checked.",
+      data: updatedOrder,
+    });
+  } catch (error) {
+    console.error("Error retrying order restock:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Could not restock the order.",
+    });
+  }
+}
+
+async function retryUnfulfillableNotification(req, res) {
+  try {
+    const order = await orderModel.getOrderById(req.params.id);
+
+    if (!order || order.fulfillmentStatus !== "unfulfillable") {
+      return res.status(order ? 409 : 404).json({
+        success: false,
+        message: order
+          ? "This order does not need an unfulfillable notification."
+          : "Order not found.",
+      });
+    }
+
+    await sendUnfulfillableEmailIfNeeded(order);
+    const updatedOrder = await orderModel.getOrderById(order.id);
+
+    return res.status(200).json({
+      success: true,
+      message: "Order notification status checked.",
+      data: updatedOrder,
+    });
+  } catch (error) {
+    console.error("Error retrying unfulfillable order notification:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Could not retry the order notification.",
     });
   }
 }
@@ -599,5 +902,8 @@ module.exports = {
   handleStripeWebhook,
   getAllOrders,
   updateOrderStatus,
+  retryOrderRefund,
+  retryOrderRestock,
+  retryUnfulfillableNotification,
   addManagerNote,
 };
