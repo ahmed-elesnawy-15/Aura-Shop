@@ -1,77 +1,130 @@
-# 🛍️ Aura Shop | Full-Stack E-Commerce Platform
+# 🛍️ Aura Shop — Full-Stack E-Commerce Platform
 
 <p align="center">
-  A modern, full-stack e-commerce platform built with the MEAN stack, featuring secure authentication, online payments, order management, and automated email notifications.
+  A modern, secure, and responsive e-commerce platform built with the MEAN stack.
+  <br />
+  Featuring product management, secure authentication, Stripe payments, order processing, and automated email notifications.
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Angular-22-DD0031?logo=angular&logoColor=white" alt="Angular">
-  <img src="https://img.shields.io/badge/Node.js-Backend-339933?logo=nodedotjs&logoColor=white" alt="Node.js">
-  <img src="https://img.shields.io/badge/Express.js-5-000000?logo=express&logoColor=white" alt="Express">
-  <img src="https://img.shields.io/badge/MongoDB-Database-47A248?logo=mongodb&logoColor=white" alt="MongoDB">
-  <img src="https://img.shields.io/badge/TypeScript-Language-3178C6?logo=typescript&logoColor=white" alt="TypeScript">
-  <img src="https://img.shields.io/badge/Stripe-Payments-635BFF?logo=stripe&logoColor=white" alt="Stripe">
+  <a href="https://aura-shop-frontend-teal.vercel.app/"><strong>🚀 Live Demo</strong></a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/ahmed-elesnawy-15/Aura-Shop"><strong>📂 Source Code</strong></a>
 </p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Angular-22-DD0031?logo=angular&logoColor=white" alt="Angular 22" />
+  <img src="https://img.shields.io/badge/Node.js-Backend-339933?logo=nodedotjs&logoColor=white" alt="Node.js" />
+  <img src="https://img.shields.io/badge/Express.js-5-000000?logo=express&logoColor=white" alt="Express 5" />
+  <img src="https://img.shields.io/badge/MongoDB-Database-47A248?logo=mongodb&logoColor=white" alt="MongoDB" />
+  <img src="https://img.shields.io/badge/TypeScript-Language-3178C6?logo=typescript&logoColor=white" alt="TypeScript" />
+  <img src="https://img.shields.io/badge/Stripe-Payments-635BFF?logo=stripe&logoColor=white" alt="Stripe" />
+  <img src="https://img.shields.io/badge/Deployment-Vercel-000000?logo=vercel&logoColor=white" alt="Vercel" />
+</p>
+
+---
+
+## 🌐 Live Demo
+
+**Explore the deployed application:**
+
+### [🚀 Open Aura Shop](https://aura-shop-frontend-teal.vercel.app/)
+
+The live frontend is hosted on Vercel. The application uses a separately deployed backend API.
 
 ---
 
 ## 📖 Overview
 
-**Aura Shop** is a full-stack e-commerce application developed as part of the National Telecommunication Institute (NTI) training program.
+**Aura Shop** is a full-stack e-commerce platform developed as part of the **National Telecommunication Institute (NTI) training program**.
 
-Built using the MEAN stack, the platform combines an Angular frontend with a Node.js and Express backend, supported by MongoDB for data persistence.
+Built with the MEAN stack, it combines an Angular frontend with a Node.js and Express backend, using MongoDB for persistent data storage.
 
-It integrates JWT-based authentication, Stripe Checkout for online payment processing, and Nodemailer for transactional email notifications through SMTP.
+The platform provides a complete shopping experience, including product browsing, cart management, checkout, secure manager authentication, online payments, and order fulfillment.
 
-The application also includes order fulfillment management, product and category seeding, secure manager authentication, and a dedicated workflow for handling payments and order statuses.
+It integrates:
 
-The project demonstrates practical software engineering concepts, including RESTful API development, database management, authentication, payment processing, and third-party service integration.
+- **JWT authentication** for protected operations.
+- **Stripe Checkout** for online payment processing.
+- **Stripe Webhooks** for reliable payment event handling.
+- **Nodemailer** for automated transactional emails.
+- **MongoDB and Mongoose** for data persistence and management.
+
+The project demonstrates practical full-stack engineering, application security, REST API development, database management, payment workflows, and third-party service integration.
 
 ## ✨ Key Features
 
-### 🛒 E-Commerce Functionality
-- Product catalog and product details.
-- Shopping and checkout workflow.
-- Product and category data management.
-- Order creation and tracking.
-- Currency formatting and price management.
+### 🛒 E-Commerce Experience
+
+- Responsive storefront and product catalog.
+- Product details and product browsing.
+- Shopping cart and checkout workflow.
+- Favorites management.
+- Product and category management.
+- Server-side price validation.
+- Inventory tracking and stock management.
+- Currency formatting and price handling.
 
 ### 🔐 Authentication & Security
+
 - JWT-based authentication.
-- Secure manager authentication using bcrypt password hashing.
+- Secure manager login with bcrypt password hashing.
+- Protected manager routes and operations.
+- Authentication guards and HTTP interceptors.
+- Login and API rate limiting.
 - Environment-based configuration for sensitive credentials.
-- Protected backend operations.
+- Startup validation for critical security settings.
+- Trusted reverse-proxy configuration.
 
 ### 💳 Payment Processing
+
 - Stripe Checkout integration.
 - Backend-generated checkout sessions.
-- Stripe webhook integration for payment confirmation.
-- Separate payment and order fulfillment statuses.
+- Stripe webhook signature verification.
+- Automatic payment status updates.
+- Protection against duplicate payment processing.
+- Separate payment and fulfillment statuses.
 - Integer-based currency storage to avoid floating-point precision issues.
+- Refund handling and recovery workflows.
 
-### 📦 Order Management
-- Dedicated manager Orders page.
-- Order fulfillment status management.
-- Supported fulfillment states:
-  - Processing
-  - Shipped
-  - Delivered
-  - Cancelled
-- Payment status managed independently from fulfillment status.
-- Paid orders with unavailable stock are flagged for manager action, the customer is emailed, and an automatic refund is attempted.
-- Cancelling a paid order restores stock exactly once and queues an explicit manager refund action.
+### 📦 Order & Inventory Management
+
+- Dedicated manager dashboard.
+- Order listing and management.
+- Order fulfillment status updates.
+- Inventory deduction and restoration.
+- Protection against duplicate stock deductions.
+- Atomic inventory operations.
+- Automatic refund attempts for paid orders that cannot be fulfilled.
+- Manager refund retry workflow.
+
+Supported fulfillment statuses:
+
+| Status | Description |
+|---|---|
+| Processing | Order is being prepared |
+| Shipped | Order has been shipped |
+| Delivered | Order has been delivered |
+| Cancelled | Order has been cancelled |
+
+Payment status is managed independently from fulfillment status.
 
 ### 📧 Email Notifications
+
 - Automated order-confirmation emails.
 - Nodemailer SMTP integration.
-- Mailpit integration for local email testing.
-- Configurable SMTP settings for production environments.
+- Mailpit support for local email testing.
+- Configurable SMTP settings for production.
 
 ### 🌍 Additional Capabilities
-- Angular development and production environments.
+
 - Arabic right-to-left (RTL) interface support.
-- MongoDB data seeding.
+- Angular development and production environments.
+- MongoDB database seeding.
 - Database migration utilities.
+- Product image caching.
+- Paginated product and order results.
+- Production build configuration.
 
 ---
 
@@ -104,18 +157,44 @@ The project demonstrates practical software engineering concepts, including REST
 | Technology | Purpose |
 |---|---|
 | MongoDB | Database |
-| Stripe Checkout | Online payment processing |
+| Stripe Checkout | Online payments |
 | Stripe Webhooks | Payment event handling |
-| Mailpit | Local SMTP testing |
 | SMTP | Email communication |
+| Mailpit | Local email testing |
+| Vercel | Application hosting |
 
 ---
 
 ## 🏗️ System Architecture
 
-Aura Shop follows a client-server architecture in which the Angular frontend communicates with the Express REST API.
+Aura Shop follows a client-server architecture. The Angular application communicates with the Express REST API over HTTP.
 
-The backend handles authentication, business logic, database operations, payment processing, and email notifications.
+The backend handles authentication, business logic, database operations, payment processing, inventory management, and email notifications.
+
+### Architecture Overview
+
+```text
+                    CUSTOMER
+                       |
+                       v
+               ANGULAR FRONTEND
+                    (Vercel)
+                       |
+                 HTTP Requests
+                       |
+                       v
+                  EXPRESS API
+                    (Vercel)
+                       |
+          +------------+------------+
+          |            |            |
+          v            v            v
+       MongoDB       Stripe      Nodemailer
+       Database      Checkout       |
+                       |             v
+                       v          SMTP Server
+                 Stripe Webhook
+```
 
 ### Project Structure
 
@@ -123,53 +202,35 @@ The backend handles authentication, business logic, database operations, payment
 Aura-Shop/
 │
 ├── backend/
-│   ├── Routes/
-│   ├── Controllers/
-│   ├── Models/
-│   ├── Middleware/
-│   ├── Configuration/
-│   ├── generatePasswordHash.js
+│   ├── api/
+│   ├── src/
+│   │   ├── config/
+│   │   ├── controllers/
+│   │   ├── models/
+│   │   └── routes/
+│   ├── test/
 │   ├── .env.example
-│   └── package.json
+│   ├── package.json
+│   └── vercel.json
 │
 ├── frontend/
 │   └── store-frontend/
+│       ├── public/
+│       ├── scripts/
 │       ├── src/
 │       │   ├── app/
 │       │   └── environments/
-│       ├── public/
+│       ├── angular.json
 │       └── package.json
+│
+├── docs/
+│   └── screenshots/
 │
 ├── .gitignore
 └── README.md
 ```
 
 *This is a simplified representation of the project structure.*
-
-### Application Architecture
-
-```text
-                  CUSTOMER
-                     |
-                     v
-              ANGULAR FRONTEND
-                     |
-                     | HTTP Requests
-                     v
-                EXPRESS API
-                     |
-          +----------+----------+
-          |          |          |
-          v          v          v
-       MongoDB     Stripe     Nodemailer
-                    |            |
-                    v            v
-              Stripe Webhook   SMTP Server
-                                 |
-                                 v
-                               Mailpit
-                           (Local Testing)
-```
 
 ---
 
@@ -192,25 +253,13 @@ Make sure you have installed:
 
 ```bash
 git clone https://github.com/ahmed-elesnawy-15/Aura-Shop.git
-```
-
-Navigate to the project directory:
-
-```bash
 cd Aura-Shop
 ```
 
-### 2. Backend Installation
-
-Open your first terminal:
+### 2. Install Backend Dependencies
 
 ```bash
 cd backend
-```
-
-Install dependencies:
-
-```bash
 npm ci
 ```
 
@@ -218,7 +267,13 @@ npm ci
 
 Create your local environment file.
 
-In Windows PowerShell:
+On Windows CMD:
+
+```cmd
+copy .env.example .env
+```
+
+On PowerShell:
 
 ```powershell
 Copy-Item .env.example .env
@@ -248,11 +303,13 @@ Replace the example values with your actual configuration.
 
 ### 5. Configure Database and External Services
 
-Configure the following:
+Configure the following environment variables:
 
 - MongoDB connection string.
-- Stripe test secret key.
-- Stripe webhook secret.
+- JWT secret.
+- Manager email and password hash.
+- Stripe secret API key.
+- Stripe webhook signing secret.
 - Frontend application URL.
 - SMTP configuration.
 
@@ -284,24 +341,31 @@ npm run migrate:money-to-cents
 ```
 
 **Important:**
-- Only run this migration against an existing database containing the old dollar-based records.
+
+- Only run this migration against an existing database containing old dollar-based records.
 - Do not run it against a fresh database.
 - Do not execute it more than once.
 - It is not automatically executed by `npm start`.
 
 ### 7. Seed Sample Data
 
-To populate the database with sample categories and products:
+Populate the database with sample categories and products:
 
 ```bash
 npm run seed
 ```
 
-The seed command is safe to rerun. It adds missing sample categories and products without replacing existing products. Each sample product uses its own image under `frontend/store-frontend/public/products/`.
+The seed command is safe to rerun. It adds missing sample categories and products without replacing existing products.
+
+Each sample product uses its own image under:
+
+```text
+frontend/store-frontend/public/products/
+```
 
 ### 8. Start the Backend Server
 
-Once configuration and database setup are complete:
+From the `backend` directory:
 
 ```bash
 npm start
@@ -313,23 +377,13 @@ The backend API runs at:
 http://localhost:3000
 ```
 
-### 9. Frontend Installation
+### 9. Install and Start the Frontend
 
 Open a second terminal from the repository root:
 
 ```bash
 cd frontend/store-frontend
-```
-
-Install dependencies:
-
-```bash
 npm ci
-```
-
-Start the Angular development server:
-
-```bash
 npm start
 ```
 
@@ -345,8 +399,6 @@ http://localhost:4200
 
 The backend uses environment variables to manage database access, authentication, payments, and email services.
 
-The following table describes the important configuration variables.
-
 | Variable | Description |
 |---|---|
 | `PORT` | Backend server port |
@@ -354,7 +406,7 @@ The following table describes the important configuration variables.
 | `JWT_SECRET` | JWT signing secret |
 | `MANAGER_EMAIL` | Manager account email |
 | `MANAGER_PASSWORD_HASH` | Manager bcrypt password hash |
-| `TRUST_PROXY_HOPS` | Number of trusted reverse-proxy hops; use `1` on Render |
+| `TRUST_PROXY_HOPS` | Number of trusted reverse-proxy hops |
 | `STRIPE_SECRET_KEY` | Stripe secret API key |
 | `STRIPE_WEBHOOK_SECRET` | Stripe webhook signing secret |
 | `FRONTEND_URL` | Frontend application URL |
@@ -365,21 +417,22 @@ The following table describes the important configuration variables.
 | `SMTP_USER` | Optional SMTP username |
 | `SMTP_PASS` | Optional SMTP password |
 
-Refer to [`backend/.env.example`](backend/.env.example) for the actual configuration structure and default values.
+Refer to [`backend/.env.example`](backend/.env.example) for the actual configuration structure.
 
-The API refuses to start unless `JWT_SECRET` is at least 32 characters and
-`MANAGER_PASSWORD_HASH` is a bcrypt hash. Rotating `JWT_SECRET` revokes all
-existing manager sessions. `TRUST_PROXY_HOPS` defaults to `0`; set it to `1`
-when deploying behind Render's single reverse proxy, and otherwise configure
-the exact number of trusted proxy hops in front of the API.
+The API refuses to start unless `JWT_SECRET` is at least 32 characters and `MANAGER_PASSWORD_HASH` is a bcrypt hash.
+
+Rotating `JWT_SECRET` revokes all existing manager sessions.
+
+`TRUST_PROXY_HOPS` defaults to `0`. Configure it to match the actual reverse-proxy network path in your deployment environment.
 
 ### Email Configuration
 
 Nodemailer acts as the SMTP client used by the backend.
 
-Mailpit is used as a local SMTP server to capture and inspect outgoing messages during development.
+- **Local development:** Mailpit captures and displays outgoing messages.
+- **Production:** Configure a real SMTP provider.
 
-For production, configure a real SMTP provider.
+Email credentials must remain on the backend and must never be exposed in Angular.
 
 ---
 
@@ -411,11 +464,12 @@ Aura Shop integrates Stripe Checkout to handle online payments.
 
 1. Customer initiates the checkout process.
 2. Angular sends the checkout request to the backend.
-3. Express creates a Stripe Checkout Session.
+3. Express validates the order and creates a Stripe Checkout Session.
 4. Customer is redirected to Stripe Checkout.
 5. Stripe processes the payment.
 6. Stripe sends payment events to the backend webhook.
-7. Backend processes the event and updates the corresponding payment status.
+7. Backend verifies the webhook signature.
+8. Backend processes the event and updates the corresponding payment status.
 
 ### Stripe Webhook Endpoint
 
@@ -437,25 +491,16 @@ For deployment, register the corresponding production webhook URL in your Stripe
 
 The application maintains payment status separately from order fulfillment status.
 
-The manager Orders page supports the following fulfillment states:
-
-| Status | Description |
-|---|---|
-| Processing | Order is being prepared |
-| Shipped | Order has been shipped |
-| Delivered | Order has been delivered |
-| Cancelled | Order has been cancelled |
-
-New orders start with the `Processing` fulfillment status.
-
 Important behavior:
 
 - Stripe controls payment status through payment events.
 - Managers control fulfillment status.
 - Updating fulfillment status does not automatically modify payment status.
-- Cancelling a paid order restores its stock once and sets its refund status to `pending`; a manager must issue or retry the refund from the Orders page.
+- Cancelling a paid order restores its stock exactly once and sets its refund status to `pending`.
+- Managers can issue or retry refunds from the Orders page.
 - Existing orders without a fulfillment status are displayed as `Processing`.
-- If Stripe captures payment but stock can no longer be fulfilled, the order is marked `unfulfillable`, its refund is attempted automatically, and the customer is emailed. A failed refund remains flagged for retry from the manager Orders page. Review the unavailable item, confirm the refund state, and contact the customer if the automated email or refund failed.
+- If Stripe captures payment but stock can no longer be fulfilled, the order is marked `unfulfillable`, its refund is attempted automatically, and the customer is emailed.
+- Failed automatic refunds remain flagged for manager action.
 
 ---
 
@@ -467,8 +512,6 @@ The backend uses Nodemailer to send order-confirmation emails through SMTP.
 
 Mailpit captures outgoing messages without delivering them to real recipients.
 
-Configuration:
-
 ```text
 SMTP Host: 127.0.0.1
 SMTP Port: 1025
@@ -477,13 +520,15 @@ Web Interface: http://localhost:8025
 
 ### Production
 
-For deployment, configure an external SMTP provider using the backend environment variables.
+Configure an external SMTP provider using the backend environment variables.
 
-Email credentials must remain on the backend and must never be exposed in Angular.
+SMTP credentials must remain private and must never be included in the Angular application.
 
 ---
 
-## 🧪 Testing & Build
+## 🧪 Testing & Production Build
+
+Aura Shop includes backend and frontend automated tests.
 
 ### Backend Tests
 
@@ -507,20 +552,18 @@ npx ng build
 npm run build
 ```
 
-Both commands build without `API_URL` and use the same-origin `/api` fallback.
-Use `API_URL` with `npm run build` when deploying the frontend separately from
-the backend.
+The production build uses the same-origin `/api` URL by default.
 
-The production build uses the same-origin `/api` URL by default. To use a
-separate API host, set `API_URL` to its absolute URL ending in `/api` when
-building; the build generates a temporary environment override. Do not edit
-the development environment file for deployment.
+To use a separately hosted backend, provide a build-time `API_URL` ending in `/api`.
 
-The development server uses:
+For example, in PowerShell:
 
-```text
-src/environments/environment.development.ts
+```powershell
+$env:API_URL = "https://your-backend.example.com/api"
+npm run build
 ```
+
+The build generates a temporary environment override rather than modifying the development environment file.
 
 ---
 
@@ -528,88 +571,102 @@ src/environments/environment.development.ts
 
 ### Storefront
 
-The storefront below shows the four products added by the seed script.
+The storefront displays the product catalog populated by the database seed script.
 
-<img src="docs/screenshots/home.png" alt="Aura Shop storefront with the seeded product catalog" width="100%">
+![Aura Shop Storefront](docs/screenshots/home.png)
 
-### Arabic RTL storefront
+### Arabic RTL Interface
 
-<img src="docs/screenshots/arabic-rtl.png" alt="Aura Shop storefront in Arabic right-to-left layout" width="100%">
+The application also supports Arabic language layouts and right-to-left text direction.
 
-### Manager login
+![Aura Shop Arabic RTL Interface](docs/screenshots/arabic-rtl.png)
 
-<img src="docs/screenshots/manager-login.png" alt="Aura Shop manager login page" width="100%">
+### Manager Login
+
+A dedicated authentication page protects manager operations.
+
+![Aura Shop Manager Login](docs/screenshots/manager-login.png)
 
 ---
 
-## 🌐 Production Build API URL
+## ▲ Deployment
 
-This repository currently documents and supports local development; it does not
-include hosting-provider configuration files. A production Angular build uses
-the same-origin `/api` fallback unless a build-time `API_URL` is provided.
+The frontend and backend are deployed as separate Vercel projects.
 
-From `frontend/store-frontend`, run `npm run build` for same-origin use. To
-point the frontend at a separate backend, set `API_URL` to the absolute HTTP(S)
-backend API URL including the `/api` path and with no query string. For example,
-in PowerShell:
+### Frontend Deployment
 
-```powershell
-$env:API_URL = "https://your-backend.example.com/api"
-npm run build
+- Hosting provider: Vercel.
+- Root Directory: `frontend/store-frontend`.
+- Configure the production build command and output directory according to the Angular project configuration.
+- Set `API_URL` to the deployed backend API URL ending in `/api`.
+
+### Backend Deployment
+
+Create a separate Vercel project using this repository.
+
+Set the Root Directory to:
+
+```text
+backend
 ```
 
-Set the same `API_URL` in any build environment used to create the production
-bundle. The backend CORS origin must match the frontend origin, and
-`FRONTEND_URL`, MongoDB, Stripe webhook, and SMTP settings must be configured
-separately. The Express app trusts one reverse-proxy hop; the setting in
-`backend/src/app.js` must match the actual network path.
+The [`api/index.js`](backend/api/index.js) function imports the existing Express app in `backend/src/app.js`, initializes the database through the existing `connectDatabase` path, and reuses that connection across warm invocations.
 
----
+The backend dependencies are installed from `backend/package.json`, while [`backend/vercel.json`](backend/vercel.json) rewrites incoming paths to the function.
 
-## ▲ Deploying the Backend to Vercel
+No separate backend build step is needed.
 
-Create a Vercel project for this repository and set its **Root Directory** to
-`backend`. The [`api/index.js`](backend/api/index.js) function imports the
-existing Express app in `backend/src/app.js`, initializes the database through
-the existing `connectDatabase` path, and reuses that connection across warm
-invocations. Vercel installs the dependencies from `backend/package.json`;
-[`backend/vercel.json`](backend/vercel.json) rewrites all incoming paths to the
-function so the existing `/api/...` routes and Stripe webhook endpoint are
-handled by Express. No backend build step is needed.
+### Backend Production Environment Variables
 
-Configure these backend environment variables in the Vercel project. Use
-private, environment-specific values; do not commit real credentials:
+Configure these variables in the backend Vercel project:
 
 | Variable | Purpose |
 |---|---|
-| `MONGODB_URI` | MongoDB connection string for the production database |
-| `JWT_SECRET` | Secret used to sign manager authentication tokens |
-| `MANAGER_PASSWORD_HASH` | bcrypt hash for the manager password |
-| `MANAGER_EMAIL` | Email address allowed to sign in as the manager |
-| `FRONTEND_URL` | Deployed frontend origin allowed by backend CORS |
-| `TRUST_PROXY_HOPS` | Trusted proxy count; set to `1` on Vercel |
+| `MONGODB_URI` | Production MongoDB connection string |
+| `JWT_SECRET` | JWT signing secret |
+| `MANAGER_PASSWORD_HASH` | Manager bcrypt password hash |
+| `MANAGER_EMAIL` | Manager login email |
+| `FRONTEND_URL` | Deployed frontend origin |
+| `TRUST_PROXY_HOPS` | Trusted reverse-proxy count |
 | `STRIPE_SECRET_KEY` | Stripe secret API key |
-| `STRIPE_WEBHOOK_SECRET` | Signing secret for the production Stripe webhook |
+| `STRIPE_WEBHOOK_SECRET` | Production webhook signing secret |
+| `SMTP_HOST` | Production SMTP hostname |
+| `SMTP_PORT` | Production SMTP port |
+| `SMTP_SECURE` | SMTP security setting |
+| `SMTP_FROM` | Sender email |
+| `SMTP_USER` | Optional SMTP username |
+| `SMTP_PASS` | Optional SMTP password |
 
-Set the Stripe webhook destination to
-`https://<your-backend-domain>/api/orders/stripe-webhook`.
+Set the Stripe webhook destination to:
 
-Deploy the frontend as a **separate Vercel project** with its Root Directory set
-to `frontend/store-frontend`. Set its build-time `API_URL` to
-`https://<your-backend-domain>/api` so the production frontend calls the
-backend project.
+```text
+https://<your-backend-domain>/api/orders/stripe-webhook
+```
+
+Ensure that:
+
+- The frontend `API_URL` points to the deployed backend.
+- Backend CORS allows the deployed frontend origin.
+- `FRONTEND_URL` matches the frontend origin.
+- MongoDB, Stripe, and SMTP credentials are configured securely.
+- The trusted proxy setting matches the actual hosting network path.
 
 ---
 
 ## 🔒 Security Practices
 
-Aura Shop follows several security practices:
+Aura Shop implements several security measures:
 
 - Sensitive configuration is managed through environment variables.
-- JWT is used for authentication.
+- JWT is used for manager authentication.
 - Manager passwords are stored using bcrypt hashing.
-- Stripe secret keys remain on the backend.
+- Critical authentication configuration is validated at startup.
+- Login and sensitive API operations are rate-limited.
+- Protected operations require manager authorization.
+- Stripe webhook signatures are verified.
+- Duplicate payment events are handled safely.
 - MongoDB credentials are never exposed in frontend code.
+- Stripe secret keys remain on the backend.
 - SMTP credentials are stored outside the Angular application.
 - `.gitignore` excludes environment files and generated dependencies.
 
@@ -622,15 +679,17 @@ Aura Shop follows several security practices:
 This project demonstrates practical experience in:
 
 - Full-stack application development.
-- Angular frontend architecture.
+- Angular application architecture.
 - RESTful API development.
 - MongoDB database integration.
-- Authentication and password security.
+- Authentication and authorization.
+- Application security and rate limiting.
 - Online payment processing.
 - Webhook-based payment event handling.
-- Order fulfillment management.
-- SMTP email integration.
-- Local application configuration.
+- Inventory and order management.
+- Transactional email integration.
+- Automated testing.
+- Production configuration and deployment.
 
 ---
 
@@ -642,6 +701,7 @@ Full-Stack Web Developer | MEAN Stack Developer
 
 - GitHub: [@ahmed-elesnawy-15](https://github.com/ahmed-elesnawy-15)
 - Project Repository: [Aura Shop](https://github.com/ahmed-elesnawy-15/Aura-Shop)
+- Live Demo: [Aura Shop on Vercel](https://aura-shop-frontend-teal.vercel.app/)
 
 ---
 
