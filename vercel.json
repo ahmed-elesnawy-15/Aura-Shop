@@ -2,8 +2,7 @@
   "installCommand": "cd backend && npm ci",
   "functions": {
     "api/index.js": {
-      "runtime": "nodejs22.x",
-      "maxDuration": 300
+      "maxDuration": 30
     }
   },
   "rewrites": [
