@@ -566,6 +566,41 @@ separately. The Express app trusts one reverse-proxy hop; the setting in
 
 ---
 
+## ▲ Deploying the Backend to Vercel
+
+Create a Vercel project for this repository and set its **Root Directory** to
+the repository root. The root [`api/index.js`](api/index.js) function imports
+the existing Express app in `backend/src/app.js`, initializes the database
+through the existing `connectDatabase` path, and reuses that connection across
+warm invocations. [`vercel.json`](vercel.json) installs the backend dependencies
+without running a backend build, pins the function to Node.js 22.x, and rewrites
+all incoming paths to the function so the existing `/api/...` routes and Stripe
+webhook endpoint are handled by Express.
+
+Configure these backend environment variables in the Vercel project. Use
+private, environment-specific values; do not commit real credentials:
+
+| Variable | Purpose |
+|---|---|
+| `MONGODB_URI` | MongoDB connection string for the production database |
+| `JWT_SECRET` | Secret used to sign manager authentication tokens |
+| `MANAGER_PASSWORD_HASH` | bcrypt hash for the manager password |
+| `MANAGER_EMAIL` | Email address allowed to sign in as the manager |
+| `FRONTEND_URL` | Deployed frontend origin allowed by backend CORS |
+| `TRUST_PROXY_HOPS` | Trusted proxy count; set to `1` on Vercel |
+| `STRIPE_SECRET_KEY` | Stripe secret API key |
+| `STRIPE_WEBHOOK_SECRET` | Signing secret for the production Stripe webhook |
+
+Set the Stripe webhook destination to
+`https://<your-backend-domain>/api/orders/stripe-webhook`.
+
+Deploy the frontend as a **separate Vercel project** with its Root Directory set
+to `frontend/store-frontend`. Set its build-time `API_URL` to
+`https://<your-backend-domain>/api` so the production frontend calls the
+backend project.
+
+---
+
 ## 🔒 Security Practices
 
 Aura Shop follows several security practices:
