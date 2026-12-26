@@ -32,7 +32,7 @@ databaseModule.exports = async () => {
 };
 require.cache[databaseModulePath] = databaseModule;
 
-const handler = require("../../api/index");
+const handler = require("../api/index");
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
 
 after(() => {

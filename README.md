@@ -569,13 +569,13 @@ separately. The Express app trusts one reverse-proxy hop; the setting in
 ## ▲ Deploying the Backend to Vercel
 
 Create a Vercel project for this repository and set its **Root Directory** to
-the repository root. The root [`api/index.js`](api/index.js) function imports
-the existing Express app in `backend/src/app.js`, initializes the database
-through the existing `connectDatabase` path, and reuses that connection across
-warm invocations. [`vercel.json`](vercel.json) installs the backend dependencies
-without running a backend build, pins the function to Node.js 22.x, and rewrites
-all incoming paths to the function so the existing `/api/...` routes and Stripe
-webhook endpoint are handled by Express.
+`backend`. The [`api/index.js`](backend/api/index.js) function imports the
+existing Express app in `backend/src/app.js`, initializes the database through
+the existing `connectDatabase` path, and reuses that connection across warm
+invocations. Vercel installs the dependencies from `backend/package.json`;
+[`backend/vercel.json`](backend/vercel.json) rewrites all incoming paths to the
+function so the existing `/api/...` routes and Stripe webhook endpoint are
+handled by Express. No backend build step is needed.
 
 Configure these backend environment variables in the Vercel project. Use
 private, environment-specific values; do not commit real credentials:

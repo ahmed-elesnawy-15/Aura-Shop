@@ -1,5 +1,5 @@
-const app = require("../backend/src/app");
-const connectDatabase = require("../backend/src/config/database");
+const app = require("../src/app");
+const connectDatabase = require("../src/config/database");
 
 let databaseConnectionPromise;
 
